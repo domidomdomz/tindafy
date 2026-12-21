@@ -8,8 +8,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.2" NoWarn="NU1510" />
+    <!-- Preview SDK targeting pack lacks the 10.0.2 Identity.Stores surface (IdentityUserPasskey); pin explicitly. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.2" NoWarn="NU1510" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
   </ItemGroup>
 
 </Project>
+
