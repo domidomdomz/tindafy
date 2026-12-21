@@ -15,6 +15,7 @@ using Tindafy.Api.Features.Auth;
 using Tindafy.Api.Features.Health;
 using Tindafy.Api.Features.OrgSettings;
 using Tindafy.Api.Features.Inventory;
+using Tindafy.Api.Features.Pos;
 using Tindafy.Api.Features.Products;
 using Tindafy.Api.Features.Purchasing;
 using Tindafy.Api.Features.Sales;
@@ -154,6 +155,7 @@ app.MapSupplierEndpoints();
 app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();
 app.MapSaleEndpoints();
+app.MapPosSnapshotEndpoints();
 
 app.Run();
 
