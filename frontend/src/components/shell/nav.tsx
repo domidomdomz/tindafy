@@ -16,6 +16,9 @@ export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/app/more") {
     return pathname.startsWith("/app/more") || pathname.startsWith("/app/settings");
   }
+  if (href === "/app/stock") {
+    return pathname === "/app/stock" || pathname.startsWith("/app/stock/");
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

@@ -13,7 +13,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function apiRequest(
   fetchImpl: FetchLike | undefined,
   path: string,
-  init: { method: "GET" | "POST" | "PUT"; body?: unknown },
+  init: { method: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown },
 ): Promise<Response> {
   const hasBody = Object.prototype.hasOwnProperty.call(init, "body");
   return (fetchImpl ?? fetch)(path, {

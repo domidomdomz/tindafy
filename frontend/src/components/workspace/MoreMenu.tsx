@@ -27,9 +27,27 @@ export function MoreMenu() {
     <section className="border border-line bg-panel p-4">
       <h1 className="text-2xl font-semibold tracking-tight">More</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
-        Shop setup lives here. Purchasing, reports, and tasks arrive in later phases.
+        Purchasing and shop setup. Reports and CRM tasks arrive in later phases.
       </p>
       <div className="mt-4 flex flex-col gap-3">
+        <Link
+          href="/app/more/suppliers"
+          className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
+        >
+          Suppliers
+        </Link>
+        <Link
+          href="/app/more/purchase-orders"
+          className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
+        >
+          Purchase orders
+        </Link>
+        <Link
+          href="/app/stock"
+          className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
+        >
+          Stock alerts
+        </Link>
         <Link
           href="/app/settings"
           className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
