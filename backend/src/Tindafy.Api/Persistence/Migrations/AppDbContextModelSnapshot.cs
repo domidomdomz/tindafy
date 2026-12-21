@@ -260,6 +260,65 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.ToTable("Branches");
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Lot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("ExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("LotCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductVariantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("OrganizationId", "BranchId", "ExpiryDate");
+
+                    b.HasIndex("OrganizationId", "BranchId", "ProductId", "ExpiryDate");
+
+                    b.HasIndex("OrganizationId", "BranchId", "ProductId", "LotCode")
+                        .IsUnique()
+                        .HasFilter("\"ProductVariantId\" IS NULL");
+
+                    b.HasIndex("OrganizationId", "BranchId", "ProductId", "ProductVariantId", "LotCode")
+                        .IsUnique()
+                        .HasFilter("\"ProductVariantId\" IS NOT NULL");
+
+                    b.ToTable("Lots");
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Organization", b =>
                 {
                     b.Property<Guid>("Id")
@@ -611,6 +670,8 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("LotId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("ProductVariantId");
@@ -713,6 +774,32 @@ namespace Tindafy.Api.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Lot", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Product", b =>
                 {
                     b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
@@ -793,6 +880,11 @@ namespace Tindafy.Api.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Lot", null)
+                        .WithMany()
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
                         .WithMany()

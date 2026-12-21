@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<StockItem> StockItems => Set<StockItem>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<Lot> Lots => Set<Lot>();
 
     // Read by EF per query; keeps the filter bound to this context instance.
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;

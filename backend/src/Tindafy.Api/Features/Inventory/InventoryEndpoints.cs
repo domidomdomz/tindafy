@@ -18,6 +18,8 @@ public static class InventoryEndpoints
         group.MapGet("/stock/{stockItemId:guid}", GetStock).RequireAuthorization(AuthPolicies.AnyMember);
         group.MapGet("/stock/{stockItemId:guid}/movements", ListMovements)
             .RequireAuthorization(AuthPolicies.AnyMember);
+        group.MapGet("/lots", ListLots).RequireAuthorization(AuthPolicies.AnyMember);
+        group.MapGet("/near-expiry", ListNearExpiry).RequireAuthorization(AuthPolicies.AnyMember);
         group.MapPost("/adjust", Adjust).RequireAuthorization(AuthPolicies.InventoryAccess);
         return app;
     }
@@ -80,6 +82,80 @@ public static class InventoryEndpoints
                 m.CreatedAt))
             .ToListAsync(ct);
         return Results.Ok(movements);
+    }
+
+    private static async Task<IResult> ListLots(
+        Guid? productId,
+        Guid? productVariantId,
+        ITenantContext tenant,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        if (RequireBranch(tenant) is { } branchError)
+            return branchError;
+
+        var branchId = tenant.BranchId!.Value;
+        var query = db.Lots.AsNoTracking().Where(l => l.BranchId == branchId);
+        if (productId is { } pid)
+            query = query.Where(l => l.ProductId == pid);
+        if (productVariantId is { } vid)
+            query = query.Where(l => l.ProductVariantId == vid);
+
+        var items = await query
+            .OrderBy(l => l.ExpiryDate)
+            .ThenBy(l => l.LotCode)
+            .ThenBy(l => l.Id)
+            .Select(l => new LotResponse(
+                l.Id,
+                l.BranchId,
+                l.ProductId,
+                l.ProductVariantId,
+                l.LotCode,
+                l.ExpiryDate,
+                l.Quantity))
+            .ToListAsync(ct);
+        return Results.Ok(items);
+    }
+
+    private static async Task<IResult> ListNearExpiry(
+        ITenantContext tenant,
+        IClock clock,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        if (RequireBranch(tenant) is { } branchError)
+            return branchError;
+
+        var orgId = tenant.RequireOrganizationId();
+        var branchId = tenant.BranchId!.Value;
+        var org = await db.Organizations.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orgId, ct);
+        if (org is null)
+            return DomainError.NotFound("org.not_found", "Organization was not found.").ToHttpResult();
+
+        var asOf = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+        var warnUntil = asOf.AddDays(org.ExpiryWarnWithinDays);
+
+        var items = await (
+            from lot in db.Lots.AsNoTracking()
+            join product in db.Products.AsNoTracking() on lot.ProductId equals product.Id
+            where lot.BranchId == branchId
+                  && lot.Quantity > 0m
+                  && lot.ExpiryDate <= warnUntil
+            orderby lot.ExpiryDate, lot.LotCode, lot.Id
+            select new NearExpiryLotResponse(
+                lot.Id,
+                lot.BranchId,
+                lot.ProductId,
+                lot.ProductVariantId,
+                product.Name,
+                product.Sku,
+                lot.LotCode,
+                lot.ExpiryDate,
+                lot.Quantity))
+            .ToListAsync(ct);
+
+        return Results.Ok(items);
     }
 
     private static async Task<IResult> Adjust(

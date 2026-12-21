@@ -144,5 +144,28 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
         b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Lot>().WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class LotConfiguration : IEntityTypeConfiguration<Lot>
+{
+    public void Configure(EntityTypeBuilder<Lot> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.LotCode).IsRequired().HasMaxLength(64);
+        b.Property(x => x.Quantity).HasPrecision(14, 3);
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ProductId, x.LotCode })
+            .IsUnique()
+            .HasFilter("\"ProductVariantId\" IS NULL");
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ProductId, x.ProductVariantId, x.LotCode })
+            .IsUnique()
+            .HasFilter("\"ProductVariantId\" IS NOT NULL");
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ExpiryDate });
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ProductId, x.ExpiryDate });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
     }
 }
