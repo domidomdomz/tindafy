@@ -52,6 +52,7 @@ public static class OrgSettingsEndpoints
         if (request.ExpiryWarnWithinDays is { } days) org.ExpiryWarnWithinDays = days;
         if (request.LoyaltyEnabled is { } loyalty) org.LoyaltyEnabled = loyalty;
         if (request.AllowCashierSameDayVoid is { } void_) org.AllowCashierSameDayVoid = void_;
+        if (request.UpdateProductCostOnReceive is { } updateCost) org.UpdateProductCostOnReceive = updateCost;
         org.UpdatedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(ct);
@@ -64,5 +65,5 @@ public static class OrgSettingsEndpoints
     private static OrgSettingsResponse ToResponse(Persistence.Entities.Organization o) =>
         new(o.Name, o.Address, o.TaxId, o.AccentColorHex, o.CurrencyCode, o.TaxLabel, o.TaxPercent,
             o.ReceiptHeader, o.ReceiptFooter, o.LowStockDefaultThreshold, o.ExpiryWarnWithinDays,
-            o.LoyaltyEnabled, o.AllowCashierSameDayVoid, o.IsDemo);
+            o.LoyaltyEnabled, o.AllowCashierSameDayVoid, o.UpdateProductCostOnReceive, o.IsDemo);
 }

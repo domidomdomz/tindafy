@@ -59,4 +59,22 @@ public class PurchaseOrderValidatorsTests
         result.ShouldHaveValidationErrorFor(x => x.SupplierId);
         result.ShouldHaveValidationErrorFor(x => x.BranchId);
     }
+
+    [Fact]
+    public void Receive_requires_at_least_one_line()
+    {
+        var result = new ReceiveGoodsValidator().TestValidate(new ReceiveGoodsRequest(Lines: []));
+        result.ShouldHaveValidationErrorFor(x => x.Lines);
+    }
+
+    [Fact]
+    public void Receive_rejects_non_positive_quantity()
+    {
+        var result = new ReceiveGoodsValidator().TestValidate(new ReceiveGoodsRequest(
+            Lines:
+            [
+                new ReceiveGoodsLineRequest(Guid.NewGuid(), 0m),
+            ]));
+        result.ShouldHaveValidationErrorFor("Lines[0].Quantity");
+    }
 }

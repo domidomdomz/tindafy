@@ -15,6 +15,8 @@ public class PurchaseOrder : ITenantOwned
     public string? Notes { get; set; }
     public DateTimeOffset? OrderedAt { get; set; }
     public DateTimeOffset? CancelledAt { get; set; }
+    public DateTimeOffset? ClosedShortAt { get; set; }
+    public Guid? ClosedShortByUserId { get; set; }
     public uint Version { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

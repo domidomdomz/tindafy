@@ -392,6 +392,7 @@ public static class PurchaseOrderEndpoints
             po.Notes,
             po.OrderedAt,
             po.CancelledAt,
+            po.ClosedShortAt,
             po.CreatedAt,
             po.UpdatedAt,
             po.Lines

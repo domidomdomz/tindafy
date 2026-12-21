@@ -146,6 +146,7 @@ app.MapProductEndpoints();
 app.MapInventoryEndpoints();
 app.MapSupplierEndpoints();
 app.MapPurchaseOrderEndpoints();
+app.MapGoodsReceiptEndpoints();
 
 app.Run();
 

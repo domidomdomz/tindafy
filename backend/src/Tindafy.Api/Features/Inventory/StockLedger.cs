@@ -8,7 +8,7 @@ namespace Tindafy.Api.Features.Inventory;
 
 /// <summary>
 /// Shared stock mutation helper. Inventory writes <see cref="StockMovementType.Adjust"/>;
-/// Purchasing will write <see cref="StockMovementType.PoReceive"/> via the same path.
+/// Purchasing writes <see cref="StockMovementType.PoReceive"/> via the same path.
 /// </summary>
 public static class StockLedger
 {

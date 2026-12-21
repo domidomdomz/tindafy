@@ -14,6 +14,7 @@ public sealed record OrgSettingsResponse(
     int ExpiryWarnWithinDays,
     bool LoyaltyEnabled,
     bool AllowCashierSameDayVoid,
+    bool UpdateProductCostOnReceive,
     bool IsDemo);
 
 /// <summary>Partial update: null means "leave unchanged". IsDemo is deliberately absent.</summary>
@@ -30,7 +31,8 @@ public sealed record UpdateOrgSettingsRequest(
     int? LowStockDefaultThreshold = null,
     int? ExpiryWarnWithinDays = null,
     bool? LoyaltyEnabled = null,
-    bool? AllowCashierSameDayVoid = null);
+    bool? AllowCashierSameDayVoid = null,
+    bool? UpdateProductCostOnReceive = null);
 
 public sealed record BranchResponse(Guid Id, string Name, string Code, bool IsActive);
 

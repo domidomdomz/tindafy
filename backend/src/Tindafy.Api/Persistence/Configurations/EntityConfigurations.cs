@@ -233,3 +233,54 @@ public class PurchaseOrderCounterConfiguration : IEntityTypeConfiguration<Purcha
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class GoodsReceiptConfiguration : IEntityTypeConfiguration<GoodsReceipt>
+{
+    public void Configure(EntityTypeBuilder<GoodsReceipt> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.SupplierInvoiceRef).HasMaxLength(100);
+        b.HasIndex(x => new { x.OrganizationId, x.PurchaseOrderId });
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ReceivedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<PurchaseOrder>().WithMany().HasForeignKey(x => x.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Lines)
+            .WithOne()
+            .HasForeignKey(x => x.GoodsReceiptId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class GoodsReceiptLineConfiguration : IEntityTypeConfiguration<GoodsReceiptLine>
+{
+    public void Configure(EntityTypeBuilder<GoodsReceiptLine> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Quantity).HasPrecision(14, 3);
+        b.Property(x => x.UnitCost).HasPrecision(19, 4);
+        b.Property(x => x.LotCode).HasMaxLength(64);
+        b.HasIndex(x => x.GoodsReceiptId);
+        b.HasIndex(x => new { x.OrganizationId, x.PurchaseOrderLineId });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(x => x.PurchaseOrderLineId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Lot>().WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntry>
+{
+    public void Configure(EntityTypeBuilder<AuditEntry> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Action).IsRequired().HasMaxLength(64);
+        b.Property(x => x.EntityType).IsRequired().HasMaxLength(64);
+        b.Property(x => x.Details).HasMaxLength(2000);
+        b.HasIndex(x => new { x.OrganizationId, x.EntityType, x.EntityId });
+        b.HasIndex(x => new { x.OrganizationId, x.CreatedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

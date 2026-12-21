@@ -37,3 +37,24 @@ public sealed class PurchaseOrderLineRequestValidator : AbstractValidator<Purcha
         RuleFor(x => x.UnitCost).GreaterThanOrEqualTo(0m);
     }
 }
+
+public sealed class ReceiveGoodsValidator : AbstractValidator<ReceiveGoodsRequest>
+{
+    public ReceiveGoodsValidator()
+    {
+        RuleFor(x => x.SupplierInvoiceRef).MaximumLength(100).When(x => x.SupplierInvoiceRef is not null);
+        RuleFor(x => x.Lines).NotNull().Must(l => l is { Count: > 0 })
+            .WithMessage("At least one receive line is required.");
+        RuleForEach(x => x.Lines!).SetValidator(new ReceiveGoodsLineValidator());
+    }
+}
+
+public sealed class ReceiveGoodsLineValidator : AbstractValidator<ReceiveGoodsLineRequest>
+{
+    public ReceiveGoodsLineValidator()
+    {
+        RuleFor(x => x.PurchaseOrderLineId).NotEmpty();
+        RuleFor(x => x.Quantity).GreaterThan(0m);
+        RuleFor(x => x.LotCode).MaximumLength(64).When(x => x.LotCode is not null);
+    }
+}

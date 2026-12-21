@@ -15,6 +15,7 @@ public class Organization
     public bool LoyaltyEnabled { get; set; }
     public bool AllowCashierSameDayVoid { get; set; }
     public string PurchaseOrderPrefix { get; set; } = "PO-";
+    public bool UpdateProductCostOnReceive { get; set; } = true;
     public bool IsDemo { get; set; }
     public string? ReceiptHeader { get; set; }
     public string? ReceiptFooter { get; set; }
