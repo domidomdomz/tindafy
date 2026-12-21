@@ -22,16 +22,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
-        builder.Entity<Branch>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
-        builder.Entity<AppUser>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
-        builder.Entity<UserBranch>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
-        builder.Entity<RefreshToken>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
+        var applyFilter = typeof(AppDbContext).GetMethod(
+            nameof(ApplyTenantFilter), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        foreach (var entityType in builder.Model.GetEntityTypes()
+                     .Where(t => typeof(ITenantOwned).IsAssignableFrom(t.ClrType) && t.BaseType is null)
+                     .ToList())
+        {
+            applyFilter.MakeGenericMethod(entityType.ClrType).Invoke(this, [builder]);
+        }
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    private void ApplyTenantFilter<TEntity>(ModelBuilder builder) where TEntity : class, ITenantOwned
+        => builder.Entity<TEntity>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         EnforceTenantRules();
-        return base.SaveChangesAsync(cancellationToken);
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -39,7 +46,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         EnforceTenantRules();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
-
     private void EnforceTenantRules()
     {
         var current = tenantContext.OrganizationId;
