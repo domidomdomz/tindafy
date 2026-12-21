@@ -4,19 +4,20 @@ overview: Implement online checkout, Domain/Pos sale math, manual payment record
 todos:
   - id: phase3-domain-pos
     content: "Task 3.1: TDD Domain/Pos sale, tax, payment validation, and void reversal helpers"
-    status: pending
+    status: completed
   - id: phase3-sales-slice
     content: "Task 3.2: Sales vertical slice completing sales with atomic stock/lot decrement"
-    status: pending
+    status: completed
   - id: phase3-payments-receipt
     content: "Task 3.3: Manual payments (Cash/GCash/Card/BankTransfer/Other) + operational receipt DTO"
-    status: pending
+    status: completed
   - id: phase3-void
     content: "Task 3.4: Void rules (Owner/Manager; optional cashier same-day via org setting)"
-    status: pending
+    status: completed
   - id: phase3-pos-ui
     content: "Task 3.5: Mobile POS cart, pay sheet, and receipt screens"
-    status: pending
+    status: completed
+isProject: false
 ---
 
 # Phase 3: Online POS
