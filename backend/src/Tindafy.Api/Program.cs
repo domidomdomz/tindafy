@@ -14,6 +14,7 @@ using Tindafy.Api.Features.Health;
 using Tindafy.Api.Features.OrgSettings;
 using Tindafy.Api.Features.Inventory;
 using Tindafy.Api.Features.Products;
+using Tindafy.Api.Features.Suppliers;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -142,6 +143,7 @@ app.MapBranchEndpoints();
 app.MapUserEndpoints();
 app.MapProductEndpoints();
 app.MapInventoryEndpoints();
+app.MapSupplierEndpoints();
 
 app.Run();
 
