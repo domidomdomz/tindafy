@@ -4,25 +4,26 @@ overview: Scaffold the Tindafy .NET 10 modular monolith and Next.js mobile-first
 todos:
   - id: phase1-repo-docker-sln
     content: "Task 1.1: Initialize repo hygiene, docker-compose.yml (Postgres 16 + Mailpit), Directory.Build.props, and .NET 10 solution + test projects"
-    status: pending
+    status: completed
   - id: phase1-common-abstractions
     content: "Task 1.2: Implement ITenantOwned, ITenantContext, IClock, AuthPolicies, Result<T>, and RFC 7807 ProblemDetails mapper with unit tests"
-    status: pending
+    status: completed
   - id: phase1-dbcontext-tenancy
     content: "Task 1.3: Build AppDbContext with global tenant query filters, SaveChanges tenant guards, Testcontainers fixture, and /api/health/ready"
-    status: pending
+    status: completed
   - id: phase1-cookie-jwt-auth
     content: "Task 1.4: Implement Features/Auth (register-org, login, refresh rotation, logout, me, select-branch) with HttpOnly SameSite=Lax cookies"
-    status: pending
+    status: completed
   - id: phase1-org-settings
     content: "Task 1.5: Implement Features/OrgSettings (branding, PHP defaults, branches, user management) with cross-tenant 404 tests"
-    status: pending
+    status: completed
   - id: phase1-next-shell
     content: "Task 1.6: Scaffold Next.js App Router + Tailwind, /api proxy, mobile-first 390px bottom nav shell, login/register, org settings UI"
-    status: pending
+    status: completed
   - id: phase1-local-readme
     content: "Task 1.7: Add README.md and AGENTS.md with verified local setup instructions"
-    status: pending
+    status: completed
+isProject: false
 ---
 
 # Phase 1: Foundation, Tenancy, Auth, Org/Branches & Next Shell
