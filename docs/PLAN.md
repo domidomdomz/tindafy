@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Tick a step only after its verification passes.
 
-**Goal:** Build **Tindafy**, a mobile-first, multi-tenant Philippines-first retail CRM + POS (multi-branch inventory with lots/FEFO expiry, online + offline checkout sync, customers/loyalty/tasks, sales reports, resettable pharmacy-flavored demo) with a high `is-agentic.com` score on $0 free-tier infrastructure.
+**Goal:** Build **Tindafy**, a mobile-first, multi-tenant Philippines-first retail CRM + POS (multi-branch inventory with lots/FEFO expiry, suppliers + purchase-order goods receipt, online + offline checkout sync, customers/loyalty/tasks, sales reports, resettable pharmacy-flavored demo) with a high `is-agentic.com` score on $0 free-tier infrastructure.
 
 **Architecture:** Modular monolith with vertical slices on `.NET 10 LTS` (ASP.NET Core Minimal APIs, EF Core 10 + Npgsql on PostgreSQL 16, pure `Domain/Pos/` core, `OrganizationId` global query filters, branch-scoped stock/sales, `NetArchTest` slice guardrails). Mobile-first Next.js App Router frontend with prerendered public showcase on Vercel, `middleware.ts` for `Accept: text/markdown` and true HTTP 404s, and `/api/*` rewrite proxy to Koyeb for first-party `HttpOnly` cookies. Offline checkout uses a PWA-cached catalog/stock snapshot + IndexedDB sale queue synced via idempotent `POST /api/sales/sync`.
 
@@ -15,7 +15,7 @@ Spec: [`docs/SPEC.md`](SPEC.md)
 | Phase | Outcome | Cursor Plan | Task Granularity |
 | :--- | :--- | :--- | :--- |
 | 1. Foundation, Tenancy, Auth, Org/Branches & Next shell | Runnable repo, Docker Postgres 16 + Mailpit, `.NET 10` API skeleton, tenant isolation, Cookie JWT, register-org, org/branch settings, Next.js mobile shell | [phase_1_foundation_tenancy_auth_org.plan.md](../.cursor/plans/phase_1_foundation_tenancy_auth_org.plan.md) | Full bite-sized steps with code (below) |
-| 2. Catalog & Inventory | Products/variants, stock, lots/expiry, movements, transfers, low-stock & near-expiry | [phase_2_catalog_inventory.plan.md](../.cursor/plans/phase_2_catalog_inventory.plan.md) | Task-level; expand to bite-sized steps before starting |
+| 2. Catalog, Inventory & Purchasing | Products/variants, suppliers, POs + goods receipt, stock/lots, transfers, adjustments, low-stock & near-expiry | [phase_2_catalog_inventory.plan.md](../.cursor/plans/phase_2_catalog_inventory.plan.md) | Task-level; expand to bite-sized steps before starting |
 | 3. Online POS | Checkout, manual payments, operational receipts, void | [phase_3_online_pos.plan.md](../.cursor/plans/phase_3_online_pos.plan.md) | Task-level; expand before starting |
 | 4. Offline Checkout Sync | PWA cache, IndexedDB queue, sync API, accept/reject UX | [phase_4_offline_checkout_sync.plan.md](../.cursor/plans/phase_4_offline_checkout_sync.plan.md) | Task-level; expand before starting |
 | 5. Retail CRM, Reports & Audit | Customers, loyalty, tasks, dashboards/reports, audit log | [phase_5_crm_reports_audit.plan.md](../.cursor/plans/phase_5_crm_reports_audit.plan.md) | Task-level; expand before starting |
@@ -33,7 +33,8 @@ Phases 2–6 build on types and patterns from Phase 1. Expand each later phase i
 - Every tenant-owned entity implements `ITenantOwned` (`Guid OrganizationId`) with EF Global Query Filter and `SaveChangesAsync` tenant stamping/guard. Cross-tenant access returns **404**, never `403`.
 - Branch-scoped mutations require an active `BranchId` the user is assigned to. Stock and sales are per branch.
 - Default currency `PHP`. Operational receipts only — not BIR OR/SI. No Rx / controlled-substance workflows.
-- Offline v1 = checkout only. Sync is idempotent by client `SaleId`. Server on-hand at accept time is source of truth.
+- Offline v1 = checkout only (no PO/purchasing offline). Sync is idempotent by client `SaleId`. Server on-hand at accept time is source of truth.
+- Inbound stock primary path: Supplier → Purchase Order → Goods Receipt (`PoReceive`). `Adjust` is for corrections only. No over-receive; cancel only if zero received.
 - Errors follow RFC 7807 `ProblemDetails`: `400`, `401`, `403`, `404`, `409`, `422`.
 - Auth uses `HttpOnly`, `SameSite=Lax`, `Secure` (prod) JWT access + rotating refresh cookies; Next proxies `/api/*` so cookies stay first-party.
 - Production email uses HTTPS REST (Resend) behind `IEmailSender`. Demo orgs route to `DemoEmailMessages`.
@@ -560,13 +561,16 @@ git commit -m "docs: add README and AGENTS guide for Tindafy"
 
 ---
 
-# Phase 2: Catalog & Inventory *(Expand before executing)*
+# Phase 2: Catalog, Inventory & Purchasing *(Expand before executing)*
 
 - **Task 2.1 — Products & Variants (`Features/Products`):** CRUD, SKU/barcode search, `TrackStock` / `TrackExpiry`, prices/cost, cross-tenant `404` tests.
-- **Task 2.2 — Stock Items & Movements (`Features/Inventory`):** Per-branch `StockItem`, receive/adjust movements ledger, concurrency on stock rows.
+- **Task 2.2 — Stock Items, Adjustments & Movements (`Features/Inventory`):** Per-branch `StockItem`, `Adjust` movements ledger, concurrency on stock rows; movement types include `PoReceive` (written by Purchasing).
 - **Task 2.3 — Lots & FEFO (`Domain/Pos` + Inventory):** Lot entity, FEFO allocation pure functions TDD’d, near-expiry query by `ExpiryWarnWithinDays`.
-- **Task 2.4 — Branch Transfers:** Transfer out/in atomic across two branches with lot support.
-- **Task 2.5 — Mobile Catalog/Stock UI:** Product list/detail, receive/adjust forms, low-stock & near-expiry lists.
+- **Task 2.4 — Suppliers (`Features/Suppliers`):** Supplier master CRUD/search, soft-deactivate when referenced, cross-tenant `404` tests.
+- **Task 2.5 — Purchase Orders (`Features/Purchasing` + `Domain/Pos`):** Draft PO with lines (`OrderedQty`, `UnitCost`); sequential `PO-YYYY-####`; `Draft` → `Ordered` (lock lines); cancel rules; `xmin` concurrency; unit tests for status transitions.
+- **Task 2.6 — Goods Receipt against PO:** Partial/full receive; no over-receive (`422`); lot/expiry required when `TrackExpiry`; atomic stock/`PoReceive` movements; status `PartiallyReceived` / `Received`; optional `CloseShort`; optional product cost update via `UpdateProductCostOnReceive`.
+- **Task 2.7 — Branch Transfers:** Transfer out/in atomic across two branches with lot support.
+- **Task 2.8 — Mobile Catalog / Stock / Purchasing UI:** Product list/detail, suppliers, PO create/order/receive/close-short, adjust forms, low-stock & near-expiry & open-PO lists.
 
 ---
 
@@ -595,7 +599,7 @@ git commit -m "docs: add README and AGENTS guide for Tindafy"
 - **Task 5.1 — Customers:** CRUD + search; attach optional customer on sale.
 - **Task 5.2 — Loyalty:** Simple earn/redeem ledger when `LoyaltyEnabled`.
 - **Task 5.3 — Tasks:** Follow-up tasks linked to customers; non-medical copy.
-- **Task 5.4 — Reports:** Dashboard KPIs; sales by day/week/month/custom; inventory low-stock/near-expiry; branch rollup.
+- **Task 5.4 — Reports:** Dashboard KPIs; sales by day/week/month/custom; inventory low-stock/near-expiry; open POs by supplier/branch; branch rollup.
 - **Task 5.5 — Audit log:** `IAuditWriter` on voids, stock adjusts, settings, user/branch changes; Owner-only UI.
 
 ---
@@ -612,6 +616,6 @@ git commit -m "docs: add README and AGENTS guide for Tindafy"
 
 ## Plan Self-Review
 
-1. **Spec coverage:** Goals 1–7, out-of-scope seams, roles, tenancy/branches, catalog/inventory, online POS, offline sync, CRM, reports, agentic, free-tier, phases 1–6 each map to plan phases/tasks.
+1. **Spec coverage:** Goals 1–7, out-of-scope seams, roles, tenancy/branches, catalog/inventory, suppliers/POs/goods receipt, online POS, offline sync, CRM, reports, agentic, free-tier, phases 1–6 each map to plan phases/tasks.
 2. **Placeholders:** Phase 1 steps include concrete files, commands, and code. Phases 2–6 are intentionally task-level (LexBill pattern) and must be expanded before execution.
 3. **Type consistency:** Tenant key is `OrganizationId` (not `FirmId`); cookies `tindafy_access` / `tindafy_refresh`; frontend port `3000`; roles Owner/Manager/Cashier/Inventory.

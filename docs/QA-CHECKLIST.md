@@ -13,6 +13,16 @@ Use before marking a phase or free-tier deploy complete. Tick only with evidence
 - [ ] Low-stock and near-expiry lists match thresholds
 - [ ] Transfer moves qty between branches atomically
 
+## Purchasing (PO)
+- [ ] Supplier create/search; deactivated supplier cannot be used on new POs
+- [ ] Draft PO editable; Ordered locks lines; number stable (e.g. `PO-2026-0001`)
+- [ ] Cancel blocked after any goods receipt
+- [ ] Partial receive updates stock/lots and PO status `PartiallyReceived`
+- [ ] Over-receive rejected (`422`); full receive → `Received`
+- [ ] CloseShort closes remaining qty without inventing stock; audit written
+- [ ] Receipt movement is `PoReceive` linked to goods receipt; Adjust still works for corrections
+- [ ] Purchasing unavailable / clearly blocked while offline
+
 ## Offline checkout
 - [ ] Offline sale queues locally with pending badge
 - [ ] Sync accepts idempotent `SaleId` once

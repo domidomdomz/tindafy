@@ -1,13 +1,14 @@
 # Tindafy — Retail CRM + POS Product & Technical Specification (v1)
 
 Date: 2026-12-21  
-Status: Ready for review
+Status: Ready for review  
+Revised: 2026-12-21 — added fuller suppliers + purchase-order / goods-receipt workflow (Flow A2)
 
 ## 1. Goals
 
 1. Provide a **mobile-first, multi-tenant retail CRM + POS web application** with inventory and sales tracking, built as a modular monolith with vertical slices (`.NET 10 LTS` + PostgreSQL 16 + Next.js App Router).
 2. Support **self-service organization onboarding** (`/register`) and **zero-friction public demo access** (`/demo`) with one-click role logins, resettable demo data, and org-level customization so prospective shop owners and recruiters can test workflows immediately.
-3. Deliver **multi-branch** operations: per-branch stock and sales, owner/manager rollups across branches, and pharmacy-flavored demo data (OTC/sundries) with lots, expiry, and FEFO guidance.
+3. Deliver **multi-branch** operations: per-branch stock and sales, owner/manager rollups across branches, **suppliers + purchase orders with partial goods receipt**, and pharmacy-flavored demo data (OTC/sundries) with lots, expiry, and FEFO guidance.
 4. Support **offline checkout only**: cashiers can complete sales from a cached catalog/stock snapshot and sync when online; CRM, reports, transfers, and settings remain online-only.
 5. Run entirely on **$0 free-tier cloud platforms** (Vercel, Koyeb/Cloud Run/Render, Neon PostgreSQL, Cloudflare R2, Resend, optional Sentry) while remaining 100% runnable locally via Docker Compose.
 6. Achieve a **high `is-agentic.com` score** via prerendered public pages, `Accept: text/markdown` content negotiation, real HTTP 404s, `/llms.txt`, RFC 9727 `/.well-known/api-catalog`, OpenAPI 3.1, and a public developer portal (`/developers`).
@@ -22,10 +23,10 @@ Status: Ready for review
 - **Regulated pharmacy workflows:** Prescriptions, controlled substances, pharmacist licensing, clinical decision support, or medical advice. Demo copy must state this clearly.
 - **BIR-certified fiscal documents:** Official Receipt / Sales Invoice compliance. v1 issues **operational receipts** only. Seam: `IFiscalDocument` for a future provider.
 - **Live payment capture:** No Stripe/PayMongo/GCash API checkout. Payments are **manually recorded** (Cash, GCash, Card, BankTransfer, Other). Seam: `IPaymentProvider`.
-- **Offline beyond checkout:** CRM, reports, stock transfers, product admin, and settings require connectivity.
+- **Offline beyond checkout:** CRM, reports, stock transfers, purchasing/POs, product admin, and settings require connectivity.
 - **Subdomain-per-tenant routing:** v1 uses single-domain JWT-scoped multi-tenancy so free `*.vercel.app` deployments work without custom DNS.
 - **Fine-grained custom permission builder:** Fixed roles only (`Owner`, `Manager`, `Cashier`, `Inventory`).
-- **E-commerce storefront, full accounting GL, HR/payroll, purchasing from suppliers beyond simple stock receive.**
+- **E-commerce storefront, full accounting GL, HR/payroll, AP invoice matching, and supplier payment runs.** Purchase orders + goods receipt are in v1; paying the supplier’s bill in an AP module is not.
 
 ---
 
@@ -37,7 +38,9 @@ Status: Ready for review
 | Invite/manage users & roles; manage branches | Yes | No | No | No |
 | Switch active branch / view all-branch rollups | Yes | Yes | Assigned branches | Assigned branches |
 | Products & prices (create/edit) | Yes | Yes | View | Yes |
-| Stock receive / adjust / transfer / lots | Yes | Yes | No | Yes |
+| Suppliers (create/edit) | Yes | Yes | No | Yes |
+| Purchase orders (draft → order → receive / cancel) | Yes | Yes | No | Yes |
+| Stock adjust / transfer / lots (non-PO corrections) | Yes | Yes | No | Yes |
 | POS checkout (online + offline queue) | Yes | Yes | Yes | No |
 | Void sales | Yes | Yes | Own same-day* | No |
 | Customers, notes, loyalty earn/redeem | Yes | Yes | Yes | View |
@@ -104,6 +107,8 @@ tindafy/
         Auth/                       # Register org, login, refresh, logout, demo login, me
         OrgSettings/                # Branding, tax, receipt, thresholds, users, branches
         Products/
+        Suppliers/                  # Supplier master
+        Purchasing/                 # Purchase orders, goods receipts against POs
         Inventory/                  # Stock, lots, movements, transfers, low-stock, near-expiry
         Sales/                      # Online checkout, void, sync endpoint for offline queue
         Customers/
@@ -175,12 +180,12 @@ Stored on `Organization` (+ related settings):
 
 - Branding: `Name`, `Address`, `TaxId` (optional string), `LogoAttachmentId`, `AccentColorHex` (`#RRGGBB`).
 - Commercial defaults: `CurrencyCode` (default `PHP`), `TaxLabel`, `TaxPercent` (`decimal(5,2)`), receipt header/footer text.
-- Ops defaults: `LowStockDefaultThreshold`, `ExpiryWarnWithinDays`, `LoyaltyEnabled`, `AllowCashierSameDayVoid` (default `false`).
+- Ops defaults: `LowStockDefaultThreshold`, `ExpiryWarnWithinDays`, `LoyaltyEnabled`, `AllowCashierSameDayVoid` (default `false`), `UpdateProductCostOnReceive` (default `true`), `PurchaseOrderPrefix` (default `PO-`).
 - Branches list managed by Owner.
 
 ### Public Demo Organization Guardrails (`Organization.IsDemo == true`)
 
-- Pre-seeded pharmacy-flavored OTC/sundries org with **2–3 branches**, products with and without lots, staggered expiries, sample customers, loyalty balances, follow-up tasks, and historical sales.
+- Pre-seeded pharmacy-flavored OTC/sundries org with **2–3 branches**, products with and without lots, staggered expiries, **sample suppliers + POs (draft/ordered/partially received)**, sample customers, loyalty balances, follow-up tasks, and historical sales.
 - One-click login endpoints (`POST /api/auth/demo-login` with `{ "role": "Owner" | "Manager" | "Cashier" | "Inventory" }`) from `/demo`.
 - Demo accounts block password changes, email changes, and account deletion (`403`).
 - Outbound emails for demo orgs persist to `DemoEmailMessages` (Demo Outbox) instead of Resend.
@@ -193,10 +198,23 @@ Stored on `Organization` (+ related settings):
 ### Flow A: Catalog, Lots & Inventory
 
 1. **Products:** Create/search products by name/SKU/barcode. Optional variants (e.g. size/strength presentation). Flags: `TrackStock`, `TrackExpiry`, taxable, active.
-2. **Stock per branch:** `StockItem` holds on-hand quantity. Movements are append-only (`Receive`, `Adjust`, `TransferOut`, `TransferIn`, `Sale`, `SaleVoid`) with actor + timestamp.
-3. **Lots:** When `TrackExpiry`, receiving creates/updates `Lot` rows (`LotCode`, `ExpiryDate`, `Quantity`). Sales prefer **FEFO** (earliest expiry first).
+2. **Stock per branch:** `StockItem` holds on-hand quantity. Movements are append-only (`PoReceive`, `Adjust`, `TransferOut`, `TransferIn`, `Sale`, `SaleVoid`) with actor + timestamp and optional links to `GoodsReceiptId` / `SaleId`.
+3. **Lots:** When `TrackExpiry`, goods receipt creates/updates `Lot` rows (`LotCode`, `ExpiryDate`, `Quantity`). Sales prefer **FEFO** (earliest expiry first).
 4. **Transfers:** Move quantity (and lot allocations when applicable) between branches in one transaction.
-5. **Alerts:** Low-stock (on-hand ≤ threshold) and near-expiry (`ExpiryDate <= UtcNow + ExpiryWarnWithinDays` with remaining qty > 0).
+5. **Adjustments:** Non-PO stock corrections (shrinkage, count variance) via `Adjust` — not a substitute for normal inbound purchasing.
+6. **Alerts:** Low-stock (on-hand ≤ threshold) and near-expiry (`ExpiryDate <= UtcNow + ExpiryWarnWithinDays` with remaining qty > 0).
+
+### Flow A2: Suppliers, Purchase Orders & Goods Receipt
+
+1. **Suppliers:** Org-scoped master data — `Name`, phone, email, address, notes, `IsActive`. Soft-deactivate preferred over hard delete when referenced by POs.
+2. **Create PO (`Draft`):** Destination `BranchId`, `SupplierId`, optional expected date/notes, one or more lines (`ProductId`, `OrderedQty`, `UnitCost`). Sequential per-org number e.g. `PO-2026-0001` assigned on first transition to `Ordered` (or on create — **v1 assigns on create** and keeps the number through cancel for auditability).
+3. **Edit / cancel draft:** Lines editable while `Draft`. `Cancel` allowed from `Draft` or `Ordered` only if **zero** quantity has been received; cancelled POs are immutable.
+4. **Place order (`Draft` → `Ordered`):** Locks commercial lines (product, ordered qty, unit cost). Further qty/cost edits require cancel + new PO (or a future revision seam — **not in v1**).
+5. **Goods receipt (partial or full):** Against an `Ordered` or `PartiallyReceived` PO for the PO’s destination branch. Each receipt captures optional supplier invoice/DR reference, received-at timestamp, and per-line `ReceivedQty` this time (must not cause `ReceivedQty` cumulative > `OrderedQty` — over-receive → `422`). When `TrackExpiry`, each received line requires `LotCode` + `ExpiryDate`.
+6. **Stock effect:** Receipt atomically increments `StockItem` / `Lot`, writes `PoReceive` movements linked to `GoodsReceipt`, and updates line `ReceivedQty`. Status → `PartiallyReceived` or `Received` when all lines are fully received.
+7. **Close short-ship (optional v1):** Owner/Manager may mark remaining unordered qty as closed (`CloseShort`) on a `PartiallyReceived` PO → status `Received` without inventing stock for unreceived qty; writes audit entry. (Keeps shelves honest when supplier under-delivers.)
+8. **Costing:** `UnitCost` on PO lines snapshots onto receipt lines; may update product `Cost` on receive when org setting `UpdateProductCostOnReceive` is true (default `true`).
+9. **Online only:** Purchasing/POs are not available offline.
 
 ### Flow B: Online POS Checkout
 
@@ -229,8 +247,8 @@ Stored on `Organization` (+ related settings):
 
 1. **Dashboard KPIs:** Today’s sales total & ticket count (active branch or rollup), low-stock count, near-expiry count, open tasks.
 2. **Sales report:** Day / week / month / custom range; filter by branch, cashier, product. **v1 is on-screen only** (no CSV/PDF export).
-3. **Inventory reports:** On-hand by branch, low-stock, near-expiry FEFO list.
-4. **Audit log:** Append-only entries for sensitive mutations (voids, stock adjusts, settings, user/branch changes, sync rejects at summary level as needed).
+3. **Inventory reports:** On-hand by branch, low-stock, near-expiry FEFO list; open POs (Ordered / PartiallyReceived) by supplier/branch.
+4. **Audit log:** Append-only entries for sensitive mutations (voids, stock adjusts, PO place-order/receive/cancel/close-short, settings, user/branch changes, sync rejects at summary level as needed).
 
 ---
 
@@ -240,6 +258,7 @@ All monetary columns use `numeric(19,4)`, quantities use `numeric(14,3)` (suppor
 
 - **Tenancy & Auth:** `Organizations`, `Branches`, `Users` (Identity), `UserBranches`, `RefreshTokens`
 - **Catalog & Inventory:** `Products`, `ProductVariants` (optional), `StockItems`, `Lots`, `StockMovements`, `StockTransfers`
+- **Purchasing:** `Suppliers`, `PurchaseOrders` (`xmin`), `PurchaseOrderLines`, `PurchaseOrderCounters`, `GoodsReceipts`, `GoodsReceiptLines`
 - **Sales:** `Sales` (`xmin` as needed), `SaleLines`, `SalePayments`, `SaleSyncBatches` (server log of offline sync attempts for idempotency/debug)
 - **CRM:** `Customers`, `LoyaltyAccounts`, `LoyaltyLedgerEntries`, `Tasks`
 - **Platform:** `Attachments`, `AuditEntries`, `DemoEmailMessages`
@@ -251,7 +270,7 @@ All monetary columns use `numeric(19,4)`, quantities use `numeric(14,3)` (suppor
 ### Mobile-First Workspace (`/app/**`)
 
 - Designed at `390px` first; desktop `>= 1024px` gets sidebar + denser tables.
-- **Mobile navigation (bottom tabs):** **Dashboard**, **POS**, **Products/Stock**, **Customers**, **More** (reports, tasks, settings by role).
+- **Mobile navigation (bottom tabs):** **Dashboard**, **POS**, **Products/Stock**, **Customers**, **More** (POs/suppliers, reports, tasks, settings by role).
 - Offline banner on POS when network unavailable; pending sync count badge.
 - Cold-start UX: non-blocking “Waking demo server…” when API calls exceed ~2.5s.
 - Camera/barcode input: use device camera / USB keyboard wedge where available (progressive enhancement).
@@ -302,7 +321,7 @@ All monetary columns use `numeric(19,4)`, quantities use `numeric(14,3)` (suppor
 ## 11. Delivery Phases & Verification
 
 - **Phase 1 — Foundation, Tenancy, Auth, Org/Branches & Next shell:** Repo/Docker, `.NET 10` API skeleton, tenant filters, cookie JWT, register-org, org settings & branches, Next.js mobile shell, `README.md` / `AGENTS.md`.
-- **Phase 2 — Catalog & Inventory:** Products/variants, stock, lots/expiry, movements, transfers, low-stock & near-expiry APIs + mobile UI.
+- **Phase 2 — Catalog, Inventory & Purchasing:** Products/variants, suppliers, purchase orders (draft → ordered → partial/full receive / cancel / close-short), goods receipts into stock/lots, transfers, adjustments, low-stock & near-expiry APIs + mobile UI.
 - **Phase 3 — Online POS:** Checkout, manual payments, operational receipts, void, branch-scoped sales.
 - **Phase 4 — Offline Checkout Sync:** PWA caching, IndexedDB queue, `POST /api/sales/sync`, idempotency, accept/reject UX, conflict tests.
 - **Phase 5 — Retail CRM, Reports & Audit:** Customers, loyalty, tasks, dashboard & sales/inventory reports, audit log.
