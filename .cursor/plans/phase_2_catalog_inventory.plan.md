@@ -4,28 +4,29 @@ overview: Implement products/variants, per-branch stock, lots with FEFO, supplie
 todos:
   - id: phase2-products
     content: "Task 2.1: Products & variants vertical slice with SKU/barcode search and TrackStock/TrackExpiry flags"
-    status: pending
+    status: completed
   - id: phase2-stock-adjustments
     content: "Task 2.2: Per-branch StockItem + Adjust movements ledger with concurrency (PoReceive written by Purchasing)"
-    status: pending
+    status: completed
   - id: phase2-lots-fefo
     content: "Task 2.3: Lots + TDD FEFO allocation in Domain/Pos + near-expiry queries"
-    status: pending
+    status: completed
   - id: phase2-suppliers
     content: "Task 2.4: Suppliers master CRUD/search with soft-deactivate when referenced"
-    status: pending
+    status: completed
   - id: phase2-purchase-orders
     content: "Task 2.5: Purchase orders Draft→Ordered, sequential PO numbers, cancel rules, xmin concurrency"
-    status: pending
+    status: completed
   - id: phase2-goods-receipt
     content: "Task 2.6: Partial/full goods receipt against PO, lots on receive, no over-receive, CloseShort, cost update flag"
-    status: pending
+    status: completed
   - id: phase2-transfers
     content: "Task 2.7: Atomic inter-branch stock transfers with lot support"
-    status: pending
+    status: completed
   - id: phase2-inventory-ui
     content: "Task 2.8: Mobile catalog/stock/suppliers/PO receive UI including low-stock, near-expiry, open POs"
-    status: pending
+    status: completed
+isProject: false
 ---
 
 # Phase 2: Catalog, Inventory & Purchasing
