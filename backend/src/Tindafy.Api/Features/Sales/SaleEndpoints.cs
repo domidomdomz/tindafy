@@ -19,6 +19,7 @@ public static class SaleEndpoints
         var group = app.MapGroup("/api/sales");
         group.MapPost("", Complete).RequireAuthorization(AuthPolicies.PosAccess);
         group.MapGet("/{saleId:guid}", GetById).RequireAuthorization(AuthPolicies.PosAccess);
+        group.MapGet("/{saleId:guid}/receipt", GetReceipt).RequireAuthorization(AuthPolicies.PosAccess);
         return app;
     }
 
@@ -232,6 +233,35 @@ public static class SaleEndpoints
         return sale is null
             ? DomainError.NotFound("sale.not_found", "Sale was not found.").ToHttpResult()
             : Results.Ok(ToResponse(sale));
+    }
+
+    private static async Task<IResult> GetReceipt(
+        Guid saleId,
+        ITenantContext tenant,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var orgId = tenant.RequireOrganizationId();
+        var sale = await db.Sales
+            .AsNoTracking()
+            .Include(s => s.Lines)
+            .Include(s => s.Payments)
+            .FirstOrDefaultAsync(s => s.Id == saleId, ct);
+        if (sale is null)
+            return DomainError.NotFound("sale.not_found", "Sale was not found.").ToHttpResult();
+
+        var organization = await db.Organizations.AsNoTracking()
+            .SingleAsync(o => o.Id == orgId, ct);
+        var branch = await db.Branches.AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == sale.BranchId, ct);
+        if (branch is null)
+            return DomainError.NotFound("sale.not_found", "Sale was not found.").ToHttpResult();
+
+        var cashier = await db.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == sale.CashierUserId, ct);
+        var cashierEmail = cashier?.Email ?? string.Empty;
+
+        return Results.Ok(OperationalReceiptMapper.FromSale(sale, organization, branch, cashierEmail));
     }
 
     private static async Task<DomainError?> ApplySaleStockAsync(

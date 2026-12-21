@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Tindafy.Api.Common.Auth;
+using Tindafy.Api.Common.Fiscal;
 using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
@@ -27,6 +28,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();
+builder.Services.AddSingleton<IFiscalDocument, NoOpFiscalDocument>();
 
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")));

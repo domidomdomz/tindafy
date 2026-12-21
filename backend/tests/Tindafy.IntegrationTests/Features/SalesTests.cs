@@ -278,6 +278,139 @@ public class SalesTests : IClassFixture<TindafyWebAppFactory>
         factory.TenantContext.OrganizationId = null;
     }
 
+    [Fact]
+    public async Task Split_manual_payments_are_recorded_on_completed_sale()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+        var product = await CreateProduct(owner, "SALE-SPLIT", trackStock: false, trackExpiry: false, price: 100m, isTaxable: false);
+
+        var response = await owner.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 40m },
+                new { method = PaymentMethods.GCash, amount = 30m },
+                new { method = PaymentMethods.Card, amount = 20m },
+                new { method = PaymentMethods.BankTransfer, amount = 5m },
+                new { method = PaymentMethods.Other, amount = 5m },
+            },
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var sale = await response.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+        Assert.Equal(100m, sale.GrandTotal);
+        Assert.Equal(5, sale.Payments.Count);
+        Assert.Contains(sale.Payments, p => p.Method == PaymentMethods.Cash && p.Amount == 40m);
+        Assert.Contains(sale.Payments, p => p.Method == PaymentMethods.GCash && p.Amount == 30m);
+        Assert.Contains(sale.Payments, p => p.Method == PaymentMethods.Card && p.Amount == 20m);
+        Assert.Contains(sale.Payments, p => p.Method == PaymentMethods.BankTransfer && p.Amount == 5m);
+        Assert.Contains(sale.Payments, p => p.Method == PaymentMethods.Other && p.Amount == 5m);
+    }
+
+    [Fact]
+    public async Task Get_operational_receipt_includes_branding_lines_payments_and_disclaimer()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+        await SetTaxPercent(owner, 12m);
+
+        var settingsPut = await owner.PutAsJsonAsync("/api/org/settings", new
+        {
+            name = "Botica Demo",
+            address = "123 Mabini St",
+            receiptHeader = "Thank you for shopping",
+            receiptFooter = "No returns after 7 days",
+            taxPercent = 12m,
+        });
+        Assert.Equal(HttpStatusCode.OK, settingsPut.StatusCode);
+
+        var product = await CreateProduct(owner, "SALE-RCPT", trackStock: false, trackExpiry: false, price: 50m, isTaxable: true);
+        var me = await (await owner.GetAsync("/api/auth/me")).Content.ReadFromJsonAsync<MeBody>();
+        Assert.NotNull(me);
+
+        var create = await owner.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 2m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 50m },
+                new { method = PaymentMethods.GCash, amount = 62m },
+            },
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var response = await owner.GetAsync($"/api/sales/{sale.Id}/receipt");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var receipt = await response.Content.ReadFromJsonAsync<OperationalReceiptBody>();
+        Assert.NotNull(receipt);
+        Assert.Equal(sale.Id, receipt.SaleId);
+        Assert.Equal("OperationalReceipt", receipt.DocumentKind);
+        Assert.Contains("BIR", receipt.Disclaimer, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Botica Demo", receipt.OrganizationName);
+        Assert.Equal("123 Mabini St", receipt.OrganizationAddress);
+        Assert.Equal("PHP", receipt.CurrencyCode);
+        Assert.Equal("Thank you for shopping", receipt.ReceiptHeader);
+        Assert.Equal("No returns after 7 days", receipt.ReceiptFooter);
+        Assert.Equal(branchId, receipt.BranchId);
+        Assert.Equal("MAIN", receipt.BranchCode);
+        Assert.False(string.IsNullOrWhiteSpace(receipt.BranchName));
+        Assert.Equal(me.Email, receipt.CashierEmail);
+        Assert.Equal(SaleStatuses.Completed, receipt.Status);
+        Assert.Equal(100m, receipt.Subtotal);
+        Assert.Equal(12m, receipt.TaxTotal);
+        Assert.Equal(112m, receipt.GrandTotal);
+        Assert.Equal(12m, receipt.TaxPercent);
+
+        var line = Assert.Single(receipt.Lines);
+        Assert.Equal(product.Name, line.ProductName);
+        Assert.Equal(product.Sku, line.Sku);
+        Assert.Equal(2m, line.Quantity);
+        Assert.Equal(50m, line.UnitPrice);
+        Assert.Equal(112m, line.LineTotal);
+
+        Assert.Equal(2, receipt.Payments.Count);
+        Assert.Contains(receipt.Payments, p => p.Method == PaymentMethods.Cash && p.Amount == 50m);
+        Assert.Contains(receipt.Payments, p => p.Method == PaymentMethods.GCash && p.Amount == 62m);
+    }
+
+    [Fact]
+    public async Task Get_operational_receipt_unknown_or_cross_tenant_returns_404()
+    {
+        var (ownerA, orgIdA) = await RegisterOwner();
+        var branchA = await GetMainBranchId(orgIdA);
+        await SelectBranch(ownerA, branchA);
+        var product = await CreateProduct(ownerA, "SALE-RCPT-X", trackStock: false, trackExpiry: false, price: 10m, isTaxable: false);
+        var create = await ownerA.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 10m },
+            },
+        });
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var (ownerB, _) = await RegisterOwner();
+        Assert.Equal(HttpStatusCode.NotFound, (await ownerB.GetAsync($"/api/sales/{sale.Id}/receipt")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ownerA.GetAsync($"/api/sales/{Guid.NewGuid()}/receipt")).StatusCode);
+    }
+
     private HttpClient CreateClient()
     {
         var client = factory.CreateClient();
@@ -448,5 +581,41 @@ public class SalesTests : IClassFixture<TindafyWebAppFactory>
         DateTimeOffset CompletedAt,
         List<SaleLineBody> Lines,
         List<SalePaymentBody> Payments);
+
+    private sealed record OperationalReceiptLineBody(
+        int LineNumber,
+        string ProductName,
+        string Sku,
+        decimal Quantity,
+        decimal UnitPrice,
+        bool IsTaxable,
+        decimal LineSubtotal,
+        decimal TaxAmount,
+        decimal LineTotal);
+
+    private sealed record OperationalReceiptPaymentBody(string Method, decimal Amount);
+
+    private sealed record OperationalReceiptBody(
+        Guid SaleId,
+        string DocumentKind,
+        string Disclaimer,
+        string OrganizationName,
+        string? OrganizationAddress,
+        string CurrencyCode,
+        string? ReceiptHeader,
+        string? ReceiptFooter,
+        Guid BranchId,
+        string BranchName,
+        string BranchCode,
+        string CashierEmail,
+        string Status,
+        DateTimeOffset CompletedAt,
+        string TaxLabel,
+        decimal TaxPercent,
+        decimal Subtotal,
+        decimal TaxTotal,
+        decimal GrandTotal,
+        List<OperationalReceiptLineBody> Lines,
+        List<OperationalReceiptPaymentBody> Payments);
 
 }

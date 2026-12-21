@@ -46,3 +46,44 @@ public sealed record SaleResponse(
     DateTimeOffset CompletedAt,
     IReadOnlyList<SaleLineResponse> Lines,
     IReadOnlyList<SalePaymentResponse> Payments);
+
+/// <summary>
+/// Print/share payload for an operational receipt (not a BIR Official Receipt / Sales Invoice).
+/// </summary>
+public sealed record OperationalReceiptLineResponse(
+    int LineNumber,
+    string ProductName,
+    string Sku,
+    decimal Quantity,
+    decimal UnitPrice,
+    bool IsTaxable,
+    decimal LineSubtotal,
+    decimal TaxAmount,
+    decimal LineTotal);
+
+public sealed record OperationalReceiptPaymentResponse(
+    string Method,
+    decimal Amount);
+
+public sealed record OperationalReceiptResponse(
+    Guid SaleId,
+    string DocumentKind,
+    string Disclaimer,
+    string OrganizationName,
+    string? OrganizationAddress,
+    string CurrencyCode,
+    string? ReceiptHeader,
+    string? ReceiptFooter,
+    Guid BranchId,
+    string BranchName,
+    string BranchCode,
+    string CashierEmail,
+    string Status,
+    DateTimeOffset CompletedAt,
+    string TaxLabel,
+    decimal TaxPercent,
+    decimal Subtotal,
+    decimal TaxTotal,
+    decimal GrandTotal,
+    IReadOnlyList<OperationalReceiptLineResponse> Lines,
+    IReadOnlyList<OperationalReceiptPaymentResponse> Payments);
