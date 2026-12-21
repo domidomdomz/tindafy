@@ -1,11 +1,6 @@
-@Tindafy.Api_HostAddress = http://localhost:5248
+@Tindafy.Api_HostAddress = http://localhost:5080
 
-GET {{Tindafy.Api_HostAddress}}/openapi/v1.json
-Accept: application/json
-
-###
-
-GET {{Tindafy.Api_HostAddress}}/weatherforecast/
+GET {{Tindafy.Api_HostAddress}}/api/health
 Accept: application/json
 
 ###
