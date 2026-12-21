@@ -1,7 +1,15 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
+using Tindafy.Api.Features.Auth;
 using Tindafy.Api.Features.Health;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
@@ -15,13 +23,117 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")));
 
-builder.Services.AddIdentityCore<AppUser>()
+builder.Services.AddIdentityCore<AppUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+    })
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.Issuer)
+             && !string.IsNullOrWhiteSpace(o.Audience)
+             && o.SigningKey is { Length: >= 32 },
+        "Jwt:Issuer, Jwt:Audience, and a Jwt:SigningKey of at least 32 characters are required.")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<JwtTokenService>();
+
+var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = "uid",
+            RoleClaimType = "role",
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (context.Request.Cookies.TryGetValue(JwtTokenService.AccessCookie, out var token)
+                    && !string.IsNullOrWhiteSpace(token))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            },
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthPolicies.OwnerOnly, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner));
+    options.AddPolicy(AuthPolicies.ManagerAccess, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner, AuthPolicies.Manager));
+    options.AddPolicy(AuthPolicies.PosAccess, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner, AuthPolicies.Manager, AuthPolicies.Cashier));
+    options.AddPolicy(AuthPolicies.InventoryAccess, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner, AuthPolicies.Manager, AuthPolicies.Inventory));
+    options.AddPolicy(AuthPolicies.CrmAccess, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner, AuthPolicies.Manager, AuthPolicies.Cashier));
+    options.AddPolicy(AuthPolicies.ReportsAccess, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner, AuthPolicies.Manager));
+    options.AddPolicy(AuthPolicies.AnyMember, policy =>
+        policy.RequireClaim("role", AuthPolicies.Owner, AuthPolicies.Manager, AuthPolicies.Cashier, AuthPolicies.Inventory));
+});
+
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterOrgValidator>();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials());
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 100,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+});
+
 var app = builder.Build();
 
+app.UseCors();
+app.UseMiddleware<CsrfOriginMiddleware>();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
 app.MapHealthEndpoints();
+app.MapAuthEndpoints();
 
 app.Run();
 

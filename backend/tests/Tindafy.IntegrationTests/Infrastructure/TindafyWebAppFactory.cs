@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,10 +41,22 @@ public sealed class TindafyWebAppFactory : WebApplicationFactory<Program>, IAsyn
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.ConnectionString);
+        builder.UseSetting("Jwt:Issuer", "tindafy");
+        builder.UseSetting("Jwt:Audience", "tindafy-web");
+        builder.UseSetting("Jwt:SigningKey", "CHANGE_ME_DEV_ONLY_MIN_32_CHARS_LONG_KEY_123456");
+        builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:3000");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<ITenantContext>();
-            services.AddSingleton<ITenantContext>(TenantContext);
+            services.AddSingleton(TenantContext);
+            services.AddScoped<ITenantContext>(sp =>
+            {
+                var http = sp.GetRequiredService<IHttpContextAccessor>();
+                if (http.HttpContext?.User.Identity?.IsAuthenticated == true)
+                    return new HttpTenantContext(http);
+
+                return sp.GetRequiredService<MutableTenantContext>();
+            });
         });
     }
 
