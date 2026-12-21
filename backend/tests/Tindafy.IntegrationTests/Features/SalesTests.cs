@@ -411,6 +411,255 @@ public class SalesTests : IClassFixture<TindafyWebAppFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await ownerA.GetAsync($"/api/sales/{Guid.NewGuid()}/receipt")).StatusCode);
     }
 
+    [Fact]
+    public async Task Owner_void_restores_stock_and_marks_sale_voided()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var product = await CreateProduct(owner, "VOID-1", trackStock: true, trackExpiry: false, price: 10m, isTaxable: false);
+        await AdjustStock(owner, product.Id, 10m);
+
+        var create = await owner.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 3m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 30m },
+            },
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var voidResponse = await owner.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.OK, voidResponse.StatusCode);
+        var voided = await voidResponse.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(voided);
+        Assert.Equal(SaleStatuses.Voided, voided.Status);
+
+        var stock = await owner.GetFromJsonAsync<List<StockItemBody>>("/api/inventory/stock");
+        Assert.NotNull(stock);
+        var stockItem = Assert.Single(stock);
+        Assert.Equal(10m, stockItem.QuantityOnHand);
+
+        var movements = await owner.GetFromJsonAsync<List<StockMovementBody>>(
+            $"/api/inventory/stock/{stockItem.Id}/movements");
+        Assert.NotNull(movements);
+        Assert.Contains(movements, m => m.Type == "Sale" && m.QuantityDelta == -3m);
+        Assert.Contains(movements, m => m.Type == "SaleVoid" && m.QuantityDelta == 3m);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var entity = await db.Sales.SingleAsync(s => s.Id == sale.Id);
+            Assert.Equal(SaleStatuses.Voided, entity.Status);
+            Assert.NotNull(entity.VoidedAt);
+            Assert.NotNull(entity.VoidedByUserId);
+
+            var audit = await db.AuditEntries
+                .Where(a => a.EntityId == sale.Id && a.Action == "sale.void")
+                .ToListAsync();
+            Assert.Single(audit);
+        }
+
+        factory.TenantContext.OrganizationId = null;
+
+        var again = await owner.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Void_restores_lot_quantities()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var product = await CreateProduct(owner, "VOID-LOT", trackStock: true, trackExpiry: true, price: 10m, isTaxable: false);
+        await AdjustStock(owner, product.Id, 5m);
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20);
+        var lotId = await SeedLot(orgId, branchId, product.Id, "VLOT", expiry, 5m);
+
+        var create = await owner.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 2m, lotId },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 20m },
+            },
+        });
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var voidResponse = await owner.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.OK, voidResponse.StatusCode);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var lot = await db.Lots.SingleAsync(l => l.Id == lotId);
+            Assert.Equal(5m, lot.Quantity);
+        }
+
+        factory.TenantContext.OrganizationId = null;
+    }
+
+    [Fact]
+    public async Task Cashier_void_requires_org_setting_own_sale_and_same_day()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var product = await CreateProduct(owner, "VOID-CASH", trackStock: false, trackExpiry: false, price: 10m, isTaxable: false);
+        var cashierEmail = await CreateUser(owner, "Cashier", [branchId]);
+        var cashier = await Login(cashierEmail);
+        await SelectBranch(cashier, branchId);
+
+        var create = await cashier.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 10m },
+            },
+        });
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var denied = await cashier.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        var enable = await owner.PutAsJsonAsync("/api/org/settings", new { allowCashierSameDayVoid = true });
+        Assert.Equal(HttpStatusCode.OK, enable.StatusCode);
+
+        var allowed = await cashier.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        var voided = await allowed.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.Equal(SaleStatuses.Voided, voided!.Status);
+    }
+
+    [Fact]
+    public async Task Cashier_cannot_void_another_cashiers_sale_even_with_setting()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+        await owner.PutAsJsonAsync("/api/org/settings", new { allowCashierSameDayVoid = true });
+
+        var product = await CreateProduct(owner, "VOID-OTHER", trackStock: false, trackExpiry: false, price: 10m, isTaxable: false);
+        var cashierAEmail = await CreateUser(owner, "Cashier", [branchId]);
+        var cashierBEmail = await CreateUser(owner, "Cashier", [branchId]);
+        var cashierA = await Login(cashierAEmail);
+        var cashierB = await Login(cashierBEmail);
+        await SelectBranch(cashierA, branchId);
+        await SelectBranch(cashierB, branchId);
+
+        var create = await cashierA.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 10m },
+            },
+        });
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var denied = await cashierB.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cashier_cannot_void_own_sale_from_previous_utc_day()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+        await owner.PutAsJsonAsync("/api/org/settings", new { allowCashierSameDayVoid = true });
+
+        var product = await CreateProduct(owner, "VOID-OLD", trackStock: false, trackExpiry: false, price: 10m, isTaxable: false);
+        var cashierEmail = await CreateUser(owner, "Cashier", [branchId]);
+        var cashier = await Login(cashierEmail);
+        await SelectBranch(cashier, branchId);
+
+        var create = await cashier.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 10m },
+            },
+        });
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var entity = await db.Sales.SingleAsync(s => s.Id == sale.Id);
+            entity.CompletedAt = DateTimeOffset.UtcNow.AddDays(-1);
+            await db.SaveChangesAsync();
+        }
+
+        factory.TenantContext.OrganizationId = null;
+
+        var denied = await cashier.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        var managerEmail = await CreateUser(owner, "Manager", [branchId]);
+        var manager = await Login(managerEmail);
+        await SelectBranch(manager, branchId);
+        var ok = await manager.PostAsync($"/api/sales/{sale.Id}/void", null);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+    }
+
+    [Fact]
+    public async Task Void_unknown_or_cross_tenant_returns_404()
+    {
+        var (ownerA, orgIdA) = await RegisterOwner();
+        var branchA = await GetMainBranchId(orgIdA);
+        await SelectBranch(ownerA, branchA);
+        var product = await CreateProduct(ownerA, "VOID-X", trackStock: false, trackExpiry: false, price: 10m, isTaxable: false);
+        var create = await ownerA.PostAsJsonAsync("/api/sales", new
+        {
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[]
+            {
+                new { method = PaymentMethods.Cash, amount = 10m },
+            },
+        });
+        var sale = await create.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+
+        var (ownerB, _) = await RegisterOwner();
+        Assert.Equal(HttpStatusCode.NotFound, (await ownerB.PostAsync($"/api/sales/{sale.Id}/void", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ownerA.PostAsync($"/api/sales/{Guid.NewGuid()}/void", null)).StatusCode);
+    }
+
     private HttpClient CreateClient()
     {
         var client = factory.CreateClient();

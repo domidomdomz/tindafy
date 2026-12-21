@@ -20,6 +20,7 @@ public static class SaleEndpoints
         group.MapPost("", Complete).RequireAuthorization(AuthPolicies.PosAccess);
         group.MapGet("/{saleId:guid}", GetById).RequireAuthorization(AuthPolicies.PosAccess);
         group.MapGet("/{saleId:guid}/receipt", GetReceipt).RequireAuthorization(AuthPolicies.PosAccess);
+        group.MapPost("/{saleId:guid}/void", Void).RequireAuthorization(AuthPolicies.PosAccess);
         return app;
     }
 
@@ -262,6 +263,132 @@ public static class SaleEndpoints
         var cashierEmail = cashier?.Email ?? string.Empty;
 
         return Results.Ok(OperationalReceiptMapper.FromSale(sale, organization, branch, cashierEmail));
+    }
+
+    private static async Task<IResult> Void(
+        Guid saleId,
+        ITenantContext tenant,
+        IClock clock,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var orgId = tenant.RequireOrganizationId();
+        var userId = tenant.RequireUserId();
+        var role = tenant.Role ?? string.Empty;
+        var now = clock.UtcNow;
+
+        var sale = await db.Sales
+            .Include(s => s.Lines)
+            .Include(s => s.Payments)
+            .FirstOrDefaultAsync(s => s.Id == saleId, ct);
+        if (sale is null)
+            return DomainError.NotFound("sale.not_found", "Sale was not found.").ToHttpResult();
+
+        if (RequireActiveBranch(tenant) is { } branchError)
+            return branchError;
+
+        if (sale.BranchId != tenant.BranchId!.Value)
+        {
+            return DomainError.Unprocessable(
+                    "sale.wrong_branch",
+                    "Switch to the sale's branch before voiding.")
+                .ToHttpResult();
+        }
+
+        var org = await db.Organizations.SingleAsync(o => o.Id == orgId, ct);
+        var authError = VoidAuthorization.Authorize(
+            role,
+            userId,
+            sale.CashierUserId,
+            sale.CompletedAt,
+            now,
+            org.AllowCashierSameDayVoid);
+        if (authError is not null)
+            return authError.ToHttpResult();
+
+        var statusResult = VoidReversal.MarkVoided(sale.Status);
+        if (!statusResult.IsSuccess)
+            return statusResult.Error!.ToHttpResult();
+
+        var saleMovements = await db.StockMovements
+            .Where(m => m.SaleId == sale.Id && m.Type == StockMovementType.Sale)
+            .ToListAsync(ct);
+
+        var saleEffects = saleMovements
+            .Select(m => new SaleStockEffect(m.ProductId, m.ProductVariantId, m.LotId, m.QuantityDelta))
+            .ToList();
+        var restorationsResult = VoidReversal.BuildRestorations(saleEffects);
+        if (!restorationsResult.IsSuccess)
+            return restorationsResult.Error!.ToHttpResult();
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        foreach (var restoration in restorationsResult.Value!)
+        {
+            if (restoration.LotId is { } lotId)
+            {
+                var lot = await db.Lots.FirstOrDefaultAsync(
+                    l => l.Id == lotId && l.BranchId == sale.BranchId, ct);
+                if (lot is null)
+                {
+                    return DomainError.NotFound("lot.not_found", "Lot was not found.")
+                        .ToHttpResult();
+                }
+
+                lot.Quantity += restoration.QuantityDelta;
+                lot.UpdatedAt = now;
+            }
+
+            var (_, stockError) = await StockLedger.ApplyAsync(
+                db,
+                clock,
+                orgId,
+                sale.BranchId,
+                userId,
+                restoration.ProductId,
+                restoration.ProductVariantId,
+                restoration.QuantityDelta,
+                StockMovementType.SaleVoid,
+                reason: null,
+                goodsReceiptId: null,
+                saleId: sale.Id,
+                lotId: restoration.LotId,
+                stockTransferId: null,
+                ct);
+            if (stockError is not null)
+                return stockError.ToHttpResult();
+        }
+
+        sale.Status = statusResult.Value!;
+        sale.VoidedAt = now;
+        sale.VoidedByUserId = userId;
+        sale.UpdatedAt = now;
+
+        db.AuditEntries.Add(new AuditEntry
+        {
+            OrganizationId = orgId,
+            ActorUserId = userId,
+            Action = "sale.void",
+            EntityType = nameof(Sale),
+            EntityId = sale.Id,
+            Details = $"Branch {sale.BranchId}; total={sale.GrandTotal}",
+            CreatedAt = now,
+        });
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return DomainError.Conflict(
+                    "stock.concurrency",
+                    "Stock was modified by another request. Retry the void.")
+                .ToHttpResult();
+        }
+
+        return Results.Ok(ToResponse(sale));
     }
 
     private static async Task<DomainError?> ApplySaleStockAsync(
