@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tindafy}
+      POSTGRES_USER: ${POSTGRES_USER:-tindafy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Tindafy_Dev_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - tindafy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tindafy} -d ${POSTGRES_DB:-tindafy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  tindafy_pgdata:
