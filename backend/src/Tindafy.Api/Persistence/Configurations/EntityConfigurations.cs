@@ -105,3 +105,44 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class StockItemConfiguration : IEntityTypeConfiguration<StockItem>
+{
+    public void Configure(EntityTypeBuilder<StockItem> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.QuantityOnHand).HasPrecision(14, 3);
+        b.Property(x => x.Version).IsRowVersion();
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ProductId })
+            .IsUnique()
+            .HasFilter("\"ProductVariantId\" IS NULL");
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ProductId, x.ProductVariantId })
+            .IsUnique()
+            .HasFilter("\"ProductVariantId\" IS NOT NULL");
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement>
+{
+    public void Configure(EntityTypeBuilder<StockMovement> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(32);
+        b.Property(x => x.QuantityDelta).HasPrecision(14, 3);
+        b.Property(x => x.QuantityAfter).HasPrecision(14, 3);
+        b.Property(x => x.Reason).HasMaxLength(500);
+        b.HasIndex(x => new { x.OrganizationId, x.StockItemId, x.CreatedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.CreatedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<StockItem>().WithMany().HasForeignKey(x => x.StockItemId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
