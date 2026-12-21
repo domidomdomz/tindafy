@@ -66,3 +66,42 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class ProductConfiguration : IEntityTypeConfiguration<Product>
+{
+    public void Configure(EntityTypeBuilder<Product> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
+        b.Property(x => x.Barcode).HasMaxLength(64);
+        b.Property(x => x.Price).HasPrecision(19, 4);
+        b.Property(x => x.Cost).HasPrecision(19, 4);
+        b.HasIndex(x => new { x.OrganizationId, x.Sku }).IsUnique();
+        b.HasIndex(x => new { x.OrganizationId, x.Barcode })
+            .IsUnique()
+            .HasFilter("\"Barcode\" IS NOT NULL");
+        b.HasIndex(x => new { x.OrganizationId, x.Name });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Variants).WithOne(x => x.Product).HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVariant>
+{
+    public void Configure(EntityTypeBuilder<ProductVariant> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
+        b.Property(x => x.Barcode).HasMaxLength(64);
+        b.Property(x => x.Price).HasPrecision(19, 4);
+        b.Property(x => x.Cost).HasPrecision(19, 4);
+        b.HasIndex(x => new { x.OrganizationId, x.Sku }).IsUnique();
+        b.HasIndex(x => new { x.OrganizationId, x.Barcode })
+            .IsUnique()
+            .HasFilter("\"Barcode\" IS NOT NULL");
+        b.HasIndex(x => x.ProductId);
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -12,6 +12,7 @@ using Tindafy.Api.Common.Time;
 using Tindafy.Api.Features.Auth;
 using Tindafy.Api.Features.Health;
 using Tindafy.Api.Features.OrgSettings;
+using Tindafy.Api.Features.Products;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -138,6 +139,7 @@ app.MapAuthEndpoints();
 app.MapOrgSettingsEndpoints();
 app.MapBranchEndpoints();
 app.MapUserEndpoints();
+app.MapProductEndpoints();
 
 app.Run();
 
