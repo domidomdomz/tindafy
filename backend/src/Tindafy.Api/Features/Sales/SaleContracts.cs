@@ -1,0 +1,48 @@
+namespace Tindafy.Api.Features.Sales;
+
+public sealed record CompleteSaleLineRequest(
+    Guid ProductId,
+    Guid? ProductVariantId,
+    decimal Quantity,
+    Guid? LotId = null);
+
+public sealed record CompleteSalePaymentRequest(
+    string Method,
+    decimal Amount);
+
+public sealed record CompleteSaleRequest(
+    IReadOnlyList<CompleteSaleLineRequest>? Lines = null,
+    IReadOnlyList<CompleteSalePaymentRequest>? Payments = null);
+
+public sealed record SaleLineResponse(
+    Guid Id,
+    int LineNumber,
+    Guid ProductId,
+    Guid? ProductVariantId,
+    string ProductName,
+    string Sku,
+    decimal Quantity,
+    decimal UnitPrice,
+    bool IsTaxable,
+    decimal LineSubtotal,
+    decimal TaxAmount,
+    decimal LineTotal);
+
+public sealed record SalePaymentResponse(
+    Guid Id,
+    string Method,
+    decimal Amount);
+
+public sealed record SaleResponse(
+    Guid Id,
+    Guid BranchId,
+    Guid CashierUserId,
+    string Status,
+    decimal Subtotal,
+    decimal TaxTotal,
+    decimal GrandTotal,
+    string TaxLabel,
+    decimal TaxPercent,
+    DateTimeOffset CompletedAt,
+    IReadOnlyList<SaleLineResponse> Lines,
+    IReadOnlyList<SalePaymentResponse> Payments);

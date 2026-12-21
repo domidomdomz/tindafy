@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Tindafy.Api.Common.Auth;
+using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
 using Tindafy.Api.Features.Auth;
@@ -15,6 +16,7 @@ using Tindafy.Api.Features.OrgSettings;
 using Tindafy.Api.Features.Inventory;
 using Tindafy.Api.Features.Products;
 using Tindafy.Api.Features.Purchasing;
+using Tindafy.Api.Features.Sales;
 using Tindafy.Api.Features.Suppliers;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
@@ -24,6 +26,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
 builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();
 
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")));
@@ -148,6 +151,7 @@ app.MapTransferEndpoints();
 app.MapSupplierEndpoints();
 app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();
+app.MapSaleEndpoints();
 
 app.Run();
 

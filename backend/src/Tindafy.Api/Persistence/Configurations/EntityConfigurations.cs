@@ -140,6 +140,7 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
         b.HasIndex(x => new { x.OrganizationId, x.StockItemId, x.CreatedAt });
         b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.CreatedAt });
         b.HasIndex(x => new { x.OrganizationId, x.StockTransferId });
+        b.HasIndex(x => new { x.OrganizationId, x.SaleId });
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<StockItem>().WithMany().HasForeignKey(x => x.StockItemId).OnDelete(DeleteBehavior.Restrict);
@@ -148,6 +149,7 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Lot>().WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<StockTransfer>().WithMany().HasForeignKey(x => x.StockTransferId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Sale>().WithMany().HasForeignKey(x => x.SaleId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -318,6 +320,69 @@ public class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntry>
         b.Property(x => x.Details).HasMaxLength(2000);
         b.HasIndex(x => new { x.OrganizationId, x.EntityType, x.EntityId });
         b.HasIndex(x => new { x.OrganizationId, x.CreatedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class SaleConfiguration : IEntityTypeConfiguration<Sale>
+{
+    public void Configure(EntityTypeBuilder<Sale> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Status).IsRequired().HasMaxLength(32);
+        b.Property(x => x.Subtotal).HasPrecision(19, 4);
+        b.Property(x => x.TaxTotal).HasPrecision(19, 4);
+        b.Property(x => x.GrandTotal).HasPrecision(19, 4);
+        b.Property(x => x.TaxLabel).IsRequired().HasMaxLength(20);
+        b.Property(x => x.TaxPercent).HasPrecision(5, 2);
+        b.Property(x => x.Version).IsRowVersion();
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.CompletedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.CashierUserId, x.CompletedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.Status });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CashierUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Lines)
+            .WithOne()
+            .HasForeignKey(x => x.SaleId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Payments)
+            .WithOne()
+            .HasForeignKey(x => x.SaleId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class SaleLineConfiguration : IEntityTypeConfiguration<SaleLine>
+{
+    public void Configure(EntityTypeBuilder<SaleLine> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.ProductName).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
+        b.Property(x => x.Quantity).HasPrecision(14, 3);
+        b.Property(x => x.UnitPrice).HasPrecision(19, 4);
+        b.Property(x => x.LineSubtotal).HasPrecision(19, 4);
+        b.Property(x => x.TaxAmount).HasPrecision(19, 4);
+        b.Property(x => x.LineTotal).HasPrecision(19, 4);
+        b.HasIndex(x => new { x.OrganizationId, x.SaleId, x.LineNumber }).IsUnique();
+        b.HasIndex(x => x.SaleId);
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class SalePaymentConfiguration : IEntityTypeConfiguration<SalePayment>
+{
+    public void Configure(EntityTypeBuilder<SalePayment> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Method).IsRequired().HasMaxLength(32);
+        b.Property(x => x.Amount).HasPrecision(19, 4);
+        b.HasIndex(x => x.SaleId);
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
