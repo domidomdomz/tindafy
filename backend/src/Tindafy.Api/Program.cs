@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,6 +11,7 @@ using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
 using Tindafy.Api.Features.Auth;
 using Tindafy.Api.Features.Health;
+using Tindafy.Api.Features.OrgSettings;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -134,7 +135,11 @@ app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
+app.MapOrgSettingsEndpoints();
+app.MapBranchEndpoints();
+app.MapUserEndpoints();
 
 app.Run();
 
 public partial class Program;
+
