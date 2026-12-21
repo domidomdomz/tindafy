@@ -14,6 +14,7 @@ public class Organization
     public int ExpiryWarnWithinDays { get; set; } = 30;
     public bool LoyaltyEnabled { get; set; }
     public bool AllowCashierSameDayVoid { get; set; }
+    public string PurchaseOrderPrefix { get; set; } = "PO-";
     public bool IsDemo { get; set; }
     public string? ReceiptHeader { get; set; }
     public string? ReceiptFooter { get; set; }
