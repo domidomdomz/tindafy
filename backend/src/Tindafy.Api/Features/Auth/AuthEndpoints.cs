@@ -102,6 +102,7 @@ public static class AuthEndpoints
             UserId = user.Id,
             TokenHash = refreshHash,
             FamilyId = Guid.NewGuid(),
+            BranchId = null,
             CreatedAt = clock.UtcNow,
             ExpiresAt = refreshExpires,
         });
@@ -159,6 +160,7 @@ public static class AuthEndpoints
             UserId = user.Id,
             TokenHash = refreshHash,
             FamilyId = Guid.NewGuid(),
+            BranchId = null,
             CreatedAt = clock.UtcNow,
             ExpiresAt = refreshExpires,
         });
@@ -173,7 +175,6 @@ public static class AuthEndpoints
         AppDbContext db,
         JwtTokenService tokens,
         IClock clock,
-        ITenantContext tenant,
         CancellationToken ct)
     {
         if (!http.Request.Cookies.TryGetValue(JwtTokenService.RefreshCookie, out var raw)
@@ -206,7 +207,7 @@ public static class AuthEndpoints
         if (org is null)
             return InvalidRefresh();
 
-        var branchId = tenant.UserId == user.Id ? tenant.BranchId : null;
+        var branchId = existing.BranchId;
         DetachTenant(http);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -227,6 +228,7 @@ public static class AuthEndpoints
             UserId = user.Id,
             TokenHash = refreshHash,
             FamilyId = existing.FamilyId,
+            BranchId = branchId,
             CreatedAt = clock.UtcNow,
             ExpiresAt = refreshExpires,
         });
@@ -293,6 +295,15 @@ public static class AuthEndpoints
 
         var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
         var org = await db.Organizations.AsNoTracking().FirstAsync(o => o.Id == user.OrganizationId, ct);
+        if (http.Request.Cookies.TryGetValue(JwtTokenService.RefreshCookie, out var raw)
+            && !string.IsNullOrWhiteSpace(raw))
+        {
+            var hash = tokens.Hash(raw);
+            await db.RefreshTokens.IgnoreQueryFilters()
+                .Where(t => t.TokenHash == hash && t.UserId == userId && !t.IsRevoked)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.BranchId, branch.Id), ct);
+        }
+
         var access = tokens.CreateAccessToken(user.Id, user.OrganizationId, user.Role, org.IsDemo, branch.Id);
         tokens.AppendAccessCookie(http.Response, access);
         return Results.Ok(Session(user, org.IsDemo, branch.Id));

@@ -165,6 +165,52 @@ public class AuthTests : IClassFixture<TindafyWebAppFactory>
     }
 
     [Fact]
+    public async Task Refresh_restores_branch_id_when_access_cookie_is_missing()
+    {
+        var client = CreateClient();
+        var registered = await client.PostAsJsonAsync("/api/auth/register-org", new
+        {
+            organizationName = "Refresh Branch Pharmacy",
+            email = UniqueEmail(),
+            password = Password,
+        });
+        Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
+        var refresh = ReadSetCookie(registered, "tindafy_refresh");
+        Assert.False(string.IsNullOrWhiteSpace(refresh));
+
+        var me = await (await client.GetAsync("/api/auth/me")).Content.ReadFromJsonAsync<MeBody>();
+        Assert.NotNull(me);
+
+        factory.TenantContext.OrganizationId = me.OrganizationId;
+        Guid branchId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            branchId = await db.Branches.Select(b => b.Id).SingleAsync();
+        }
+
+        factory.TenantContext.OrganizationId = null;
+        var selected = await client.PostAsJsonAsync("/api/auth/select-branch", new { branchId });
+        Assert.Equal(HttpStatusCode.OK, selected.StatusCode);
+
+        var withoutAccess = CreateClient();
+        withoutAccess.DefaultRequestHeaders.Add("Cookie", $"tindafy_refresh={refresh}");
+        var rotated = await withoutAccess.PostAsync("/api/auth/refresh", content: null);
+        Assert.Equal(HttpStatusCode.OK, rotated.StatusCode);
+
+        var access = ReadSetCookie(rotated, "tindafy_access");
+        Assert.False(string.IsNullOrWhiteSpace(access));
+
+        var meClient = CreateClient();
+        meClient.DefaultRequestHeaders.Add("Cookie", $"tindafy_access={access}");
+        var after = await meClient.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.OK, after.StatusCode);
+        var body = await after.Content.ReadFromJsonAsync<MeBody>();
+        Assert.NotNull(body);
+        Assert.Equal(branchId, body.BranchId);
+    }
+
+    [Fact]
     public async Task SelectBranch_rejects_unassigned_branch_with_403_or_404()
     {
         var email = UniqueEmail();

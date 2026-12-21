@@ -7,6 +7,7 @@ public class RefreshToken : ITenantOwned
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid OrganizationId { get; set; }
     public Guid UserId { get; set; }
+    public Guid? BranchId { get; set; }
     public string TokenHash { get; set; } = string.Empty;
     public Guid FamilyId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
