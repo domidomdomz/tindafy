@@ -17,6 +17,7 @@ public class StockMovement : ITenantOwned
     public string? Reason { get; set; }
     public Guid? GoodsReceiptId { get; set; }
     public Guid? SaleId { get; set; }
+    public Guid? StockTransferId { get; set; }
     public Guid? LotId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

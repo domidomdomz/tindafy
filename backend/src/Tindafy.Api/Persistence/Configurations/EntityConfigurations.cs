@@ -139,6 +139,7 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
         b.Property(x => x.Reason).HasMaxLength(500);
         b.HasIndex(x => new { x.OrganizationId, x.StockItemId, x.CreatedAt });
         b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.CreatedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.StockTransferId });
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<StockItem>().WithMany().HasForeignKey(x => x.StockItemId).OnDelete(DeleteBehavior.Restrict);
@@ -146,6 +147,42 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
         b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Lot>().WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<StockTransfer>().WithMany().HasForeignKey(x => x.StockTransferId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class StockTransferConfiguration : IEntityTypeConfiguration<StockTransfer>
+{
+    public void Configure(EntityTypeBuilder<StockTransfer> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Notes).HasMaxLength(500);
+        b.HasIndex(x => new { x.OrganizationId, x.FromBranchId, x.CreatedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.ToBranchId, x.CreatedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.FromBranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.ToBranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Lines)
+            .WithOne()
+            .HasForeignKey(x => x.StockTransferId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class StockTransferLineConfiguration : IEntityTypeConfiguration<StockTransferLine>
+{
+    public void Configure(EntityTypeBuilder<StockTransferLine> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Quantity).HasPrecision(14, 3);
+        b.HasIndex(x => x.StockTransferId);
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Lot>().WithMany().HasForeignKey(x => x.SourceLotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Lot>().WithMany().HasForeignKey(x => x.DestinationLotId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

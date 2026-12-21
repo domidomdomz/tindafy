@@ -40,3 +40,30 @@ public sealed record NearExpiryLotResponse(
     string LotCode,
     DateOnly ExpiryDate,
     decimal Quantity);
+
+public sealed record CreateStockTransferLineRequest(
+    Guid ProductId,
+    Guid? ProductVariantId,
+    decimal Quantity,
+    Guid? LotId = null);
+
+public sealed record CreateStockTransferRequest(
+    Guid ToBranchId,
+    IReadOnlyList<CreateStockTransferLineRequest> Lines,
+    string? Notes = null);
+
+public sealed record StockTransferLineResponse(
+    Guid Id,
+    Guid ProductId,
+    Guid? ProductVariantId,
+    decimal Quantity,
+    Guid? SourceLotId,
+    Guid? DestinationLotId);
+
+public sealed record StockTransferResponse(
+    Guid Id,
+    Guid FromBranchId,
+    Guid ToBranchId,
+    string? Notes,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<StockTransferLineResponse> Lines);

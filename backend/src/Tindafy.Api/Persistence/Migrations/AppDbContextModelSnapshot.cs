@@ -268,7 +268,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "EntityType", "EntityId");
 
-                    b.ToTable("AuditEntries", (string)null);
+                    b.ToTable("AuditEntries");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Branch", b =>
@@ -298,7 +298,7 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.HasIndex("OrganizationId", "Code")
                         .IsUnique();
 
-                    b.ToTable("Branches", (string)null);
+                    b.ToTable("Branches");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.GoodsReceipt", b =>
@@ -339,7 +339,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "BranchId", "ReceivedAt");
 
-                    b.ToTable("GoodsReceipts", (string)null);
+                    b.ToTable("GoodsReceipts");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.GoodsReceiptLine", b =>
@@ -395,7 +395,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "PurchaseOrderLineId");
 
-                    b.ToTable("GoodsReceiptLines", (string)null);
+                    b.ToTable("GoodsReceiptLines");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Lot", b =>
@@ -454,7 +454,7 @@ namespace Tindafy.Api.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ProductVariantId\" IS NOT NULL");
 
-                    b.ToTable("Lots", (string)null);
+                    b.ToTable("Lots");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Organization", b =>
@@ -538,7 +538,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Organizations", (string)null);
+                    b.ToTable("Organizations");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Product", b =>
@@ -601,7 +601,7 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.HasIndex("OrganizationId", "Sku")
                         .IsUnique();
 
-                    b.ToTable("Products", (string)null);
+                    b.ToTable("Products");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.ProductVariant", b =>
@@ -658,7 +658,7 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.HasIndex("OrganizationId", "Sku")
                         .IsUnique();
 
-                    b.ToTable("ProductVariants", (string)null);
+                    b.ToTable("ProductVariants");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.PurchaseOrder", b =>
@@ -730,7 +730,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "BranchId", "Status");
 
-                    b.ToTable("PurchaseOrders", (string)null);
+                    b.ToTable("PurchaseOrders");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.PurchaseOrderCounter", b =>
@@ -746,7 +746,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Year");
 
-                    b.ToTable("PurchaseOrderCounters", (string)null);
+                    b.ToTable("PurchaseOrderCounters");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.PurchaseOrderLine", b =>
@@ -793,7 +793,7 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.HasIndex("OrganizationId", "PurchaseOrderId", "LineNumber")
                         .IsUnique();
 
-                    b.ToTable("PurchaseOrderLines", (string)null);
+                    b.ToTable("PurchaseOrderLines");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.RefreshToken", b =>
@@ -839,7 +839,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens", (string)null);
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockItem", b =>
@@ -891,7 +891,7 @@ namespace Tindafy.Api.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ProductVariantId\" IS NOT NULL");
 
-                    b.ToTable("StockItems", (string)null);
+                    b.ToTable("StockItems");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockMovement", b =>
@@ -942,6 +942,9 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.Property<Guid>("StockItemId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("StockTransferId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -961,11 +964,100 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("StockItemId");
 
+                    b.HasIndex("StockTransferId");
+
+                    b.HasIndex("OrganizationId", "StockTransferId");
+
                     b.HasIndex("OrganizationId", "BranchId", "CreatedAt");
 
                     b.HasIndex("OrganizationId", "StockItemId", "CreatedAt");
 
-                    b.ToTable("StockMovements", (string)null);
+                    b.ToTable("StockMovements");
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FromBranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ToBranchId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("FromBranchId");
+
+                    b.HasIndex("ToBranchId");
+
+                    b.HasIndex("OrganizationId", "FromBranchId", "CreatedAt");
+
+                    b.HasIndex("OrganizationId", "ToBranchId", "CreatedAt");
+
+                    b.ToTable("StockTransfers");
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockTransferLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DestinationLotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductVariantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<Guid?>("SourceLotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StockTransferId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationLotId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("SourceLotId");
+
+                    b.HasIndex("StockTransferId");
+
+                    b.ToTable("StockTransferLines");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Supplier", b =>
@@ -1011,7 +1103,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "Name");
 
-                    b.ToTable("Suppliers", (string)null);
+                    b.ToTable("Suppliers");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.UserBranch", b =>
@@ -1031,7 +1123,7 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("UserBranches", (string)null);
+                    b.ToTable("UserBranches");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -1360,6 +1452,74 @@ namespace Tindafy.Api.Persistence.Migrations
                         .HasForeignKey("StockItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.StockTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("StockTransferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockTransfer", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("FromBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("ToBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockTransferLine", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Lot", null)
+                        .WithMany()
+                        .HasForeignKey("DestinationLotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Lot", null)
+                        .WithMany()
+                        .HasForeignKey("SourceLotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.StockTransfer", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("StockTransferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Supplier", b =>
@@ -1403,6 +1563,11 @@ namespace Tindafy.Api.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockTransfer", b =>
                 {
                     b.Navigation("Lines");
                 });

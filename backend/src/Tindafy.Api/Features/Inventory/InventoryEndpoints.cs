@@ -191,6 +191,7 @@ public static class InventoryEndpoints
             goodsReceiptId: null,
             saleId: null,
             lotId: null,
+            stockTransferId: null,
             ct);
         if (error is not null)
             return error.ToHttpResult();

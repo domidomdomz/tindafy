@@ -7,7 +7,7 @@ using Tindafy.Api.Persistence.Entities;
 namespace Tindafy.Api.Features.Inventory;
 
 /// <summary>
-/// Shared stock mutation helper. Inventory writes <see cref="StockMovementType.Adjust"/>;
+/// Shared stock mutation helper. Inventory writes Adjust / TransferOut / TransferIn;
 /// Purchasing writes <see cref="StockMovementType.PoReceive"/> via the same path.
 /// </summary>
 public static class StockLedger
@@ -26,6 +26,7 @@ public static class StockLedger
         Guid? goodsReceiptId,
         Guid? saleId,
         Guid? lotId,
+        Guid? stockTransferId,
         CancellationToken ct)
     {
         if (quantityDelta == 0m)
@@ -69,7 +70,7 @@ public static class StockLedger
         {
             return (null!, DomainError.Unprocessable(
                 "stock.insufficient",
-                "Adjustment would make on-hand quantity negative."));
+                "Operation would make on-hand quantity negative."));
         }
 
         item.QuantityOnHand = next;
@@ -89,6 +90,7 @@ public static class StockLedger
             Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
             GoodsReceiptId = goodsReceiptId,
             SaleId = saleId,
+            StockTransferId = stockTransferId,
             LotId = lotId,
             CreatedAt = clock.UtcNow,
         });

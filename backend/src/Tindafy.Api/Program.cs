@@ -144,6 +144,7 @@ app.MapBranchEndpoints();
 app.MapUserEndpoints();
 app.MapProductEndpoints();
 app.MapInventoryEndpoints();
+app.MapTransferEndpoints();
 app.MapSupplierEndpoints();
 app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();

@@ -205,6 +205,7 @@ public static class GoodsReceiptEndpoints
                     goodsReceiptId: receipt.Id,
                     saleId: null,
                     lotId: lotId,
+                    stockTransferId: null,
                     ct);
                 if (stockError is not null)
                     return stockError.ToHttpResult();
