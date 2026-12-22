@@ -63,6 +63,46 @@ Open http://localhost:3000. In development, Next.js rewrites `/api/*` to `http:/
 
 Register an org at `/register`, then use the workspace shell (login, settings, branch switcher).
 
+## Migrating legacy POS data
+
+`backend/tools/Tindafy.LegacyMigrator` imports a MySqlBackup.NET `.sql` dump from the old desktop POS into Tindafy. Run it once per branch against the same organization — products, users, and the legacy supplier are deduplicated across branches, while stock, sales, purchase orders, and adjustments stay branch-specific.
+
+It reads the dump directly (no MySQL server needed) and writes everything in one PostgreSQL transaction, so a failure leaves the database unchanged. A branch that already has sales or purchase orders is refused unless `--force` is passed.
+
+Apply migrations first (see above), then from the repo root:
+
+```powershell
+dotnet run --project backend/tools/Tindafy.LegacyMigrator -- `
+  --sql "C:\path\to\branch.sql" `
+  --org-name "Your Store Name" --create-org `
+  --branch-code MAIN --branch-name "Main Branch"
+```
+
+On later branches, drop `--create-org` (or pass `--org-id <guid>` printed by the first run) and change the branch code and name:
+
+```powershell
+dotnet run --project backend/tools/Tindafy.LegacyMigrator -- `
+  --sql "C:\path\to\branch2.sql" `
+  --org-name "Your Store Name" `
+  --branch-code NORTH --branch-name "North Branch"
+```
+
+| Flag | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `--sql` | yes | | Path to the `.sql` dump |
+| `--branch-code` | yes | | Branch code, 1–20 characters; stored uppercase and unique per organization |
+| `--branch-name` | | branch code | Display name for a newly created branch |
+| `--org-id` | one of these | | Existing organization to import into |
+| `--org-name` | one of these | | Match an organization by name, or name the one `--create-org` creates |
+| `--create-org` | | off | Create the organization when `--org-name` does not match one |
+| `--pg` | | `ConnectionStrings__DefaultConnection` | PostgreSQL connection string |
+| `--tz` | | `Asia/Manila` | Time zone of the dump's naive datetimes, converted to UTC |
+| `--lot-cutoff` | | today (PH time) | Purchase-order lines expiring on or after this date become lots |
+| `--dry-run` | | off | Parse and report row counts without touching the database |
+| `--force` | | off | Import even when the branch already has sales or purchase orders |
+
+What carries over: products (category, unit of measure, minimum stock, notes), current stock, all sales with their lines and a cash payment, purchase orders with goods receipts, future-dated lots, inventory adjustments, and cashier accounts. Legacy password hashes are not portable, so migrated users cannot sign in until a password is set. The old POS had no supplier records, so every purchase order attaches to one shared "Legacy / Historical Supplier".
+
 ## Tests
 
 ```powershell
