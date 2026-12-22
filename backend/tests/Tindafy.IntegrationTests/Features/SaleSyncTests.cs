@@ -225,6 +225,192 @@ public class SaleSyncTests : IClassFixture<TindafyWebAppFactory>
         var stock = await owner.GetFromJsonAsync<List<StockItemBody>>("/api/inventory/stock");
         Assert.NotNull(stock);
         Assert.Equal(1m, Assert.Single(stock).QuantityOnHand);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(0, await db.Sales.CountAsync(s => s.Id == rejectId));
+            Assert.Equal(1, await db.Sales.CountAsync(s => s.Id == acceptId));
+        }
+
+        factory.TenantContext.OrganizationId = null;
+    }
+
+    [Fact]
+    public async Task Sync_rejects_insufficient_stock_without_persisting_sale_or_changing_stock()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var product = await CreateProduct(owner, "SYNC-LOW", trackStock: true, trackExpiry: false, price: 10m, isTaxable: false);
+        await AdjustStock(owner, product.Id, 1m);
+
+        var clientSaleId = Guid.NewGuid();
+        var response = await owner.PostAsJsonAsync("/api/sales/sync", new
+        {
+            sales = new[]
+            {
+                new
+                {
+                    saleId = clientSaleId,
+                    completedAt = DateTimeOffset.UtcNow.AddMinutes(-5),
+                    lines = new[]
+                    {
+                        new { productId = product.Id, productVariantId = (Guid?)null, quantity = 3m, lotId = (Guid?)null },
+                    },
+                    payments = new[]
+                    {
+                        new { method = PaymentMethods.Cash, amount = 30m },
+                    },
+                },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<SyncSalesBody>();
+        Assert.NotNull(body);
+        Assert.Equal(1, body.RequestedCount);
+        Assert.Equal(0, body.AcceptedCount);
+        Assert.Equal(1, body.RejectedCount);
+        Assert.Equal(0, body.DuplicateCount);
+
+        var result = Assert.Single(body.Results);
+        Assert.Equal(clientSaleId, result.SaleId);
+        Assert.Equal(SaleSyncOutcomes.Rejected, result.Outcome);
+        Assert.Equal("stock.insufficient", result.ErrorCode);
+        Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
+        Assert.Null(result.Sale);
+
+        var stock = await owner.GetFromJsonAsync<List<StockItemBody>>("/api/inventory/stock");
+        Assert.NotNull(stock);
+        Assert.Equal(1m, Assert.Single(stock).QuantityOnHand);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(0, await db.Sales.CountAsync(s => s.Id == clientSaleId));
+            var batch = await db.SaleSyncBatches.SingleAsync(b => b.Id == body.BatchId);
+            Assert.Equal(1, batch.RejectedCount);
+            var item = Assert.Single(await db.SaleSyncBatchItems.Where(i => i.SaleSyncBatchId == batch.Id).ToListAsync());
+            Assert.Equal(SaleSyncOutcomes.Rejected, item.Outcome);
+            Assert.Equal("stock.insufficient", item.ErrorCode);
+        }
+
+        factory.TenantContext.OrganizationId = null;
+    }
+
+    [Fact]
+    public async Task Sync_rejects_unknown_product_without_persisting_sale()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var unknownProductId = Guid.NewGuid();
+        var clientSaleId = Guid.NewGuid();
+        var response = await owner.PostAsJsonAsync("/api/sales/sync", new
+        {
+            sales = new[]
+            {
+                new
+                {
+                    saleId = clientSaleId,
+                    completedAt = DateTimeOffset.UtcNow.AddMinutes(-4),
+                    lines = new[]
+                    {
+                        new { productId = unknownProductId, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+                    },
+                    payments = new[]
+                    {
+                        new { method = PaymentMethods.Cash, amount = 10m },
+                    },
+                },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<SyncSalesBody>();
+        Assert.NotNull(body);
+        Assert.Equal(1, body.RejectedCount);
+        Assert.Equal(0, body.AcceptedCount);
+
+        var result = Assert.Single(body.Results);
+        Assert.Equal(clientSaleId, result.SaleId);
+        Assert.Equal(SaleSyncOutcomes.Rejected, result.Outcome);
+        Assert.Equal("product.not_found", result.ErrorCode);
+        Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
+        Assert.Null(result.Sale);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(0, await db.Sales.CountAsync(s => s.Id == clientSaleId));
+            var batch = await db.SaleSyncBatches.SingleAsync(b => b.Id == body.BatchId);
+            Assert.Equal(1, batch.RejectedCount);
+            var item = Assert.Single(await db.SaleSyncBatchItems.Where(i => i.SaleSyncBatchId == batch.Id).ToListAsync());
+            Assert.Equal("product.not_found", item.ErrorCode);
+        }
+
+        factory.TenantContext.OrganizationId = null;
+    }
+
+    [Fact]
+    public async Task Sync_rejects_inactive_branch()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var product = await CreateProduct(owner, "SYNC-BR", trackStock: true, trackExpiry: false, price: 10m, isTaxable: false);
+        await AdjustStock(owner, product.Id, 5m);
+
+        var deactivate = await owner.PutAsJsonAsync($"/api/org/branches/{branchId}", new
+        {
+            name = "Main",
+            code = "MAIN",
+            isActive = false,
+        });
+        Assert.Equal(HttpStatusCode.OK, deactivate.StatusCode);
+
+        var clientSaleId = Guid.NewGuid();
+        var response = await owner.PostAsJsonAsync("/api/sales/sync", new
+        {
+            sales = new[]
+            {
+                new
+                {
+                    saleId = clientSaleId,
+                    completedAt = DateTimeOffset.UtcNow.AddMinutes(-2),
+                    lines = new[]
+                    {
+                        new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+                    },
+                    payments = new[]
+                    {
+                        new { method = PaymentMethods.Cash, amount = 10m },
+                    },
+                },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemBody>();
+        Assert.NotNull(problem);
+        Assert.Equal("branch.inactive", problem.Code);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(0, await db.Sales.CountAsync(s => s.Id == clientSaleId));
+            Assert.Equal(0, await db.SaleSyncBatches.CountAsync());
+        }
+
+        factory.TenantContext.OrganizationId = null;
     }
 
     private HttpClient CreateClient()
@@ -363,4 +549,6 @@ public class SaleSyncTests : IClassFixture<TindafyWebAppFactory>
         int DuplicateCount,
         int RejectedCount,
         List<SyncSaleResultBody> Results);
+
+    private sealed record ProblemBody(string? Detail, string? Code);
 }
