@@ -2,9 +2,9 @@ import { publicPageMetadata } from "@/lib/public/seo";
 import { CtaLink, PublicShell } from "@/components/public/PublicShell";
 
 export const metadata = publicPageMetadata({
-  title: "Developers",
+  title: "Tindafy API",
   description:
-    "Tindafy developer portal: OpenAPI 3.1, llms.txt, RFC 9727 API catalog, markdown content negotiation on public pages, and a .NET + Next.js stack for agents and integrators.",
+    "Tindafy API documentation: OpenAPI 3.1, llms.txt, RFC 9727 API catalog, ProblemDetails JSON errors, markdown content negotiation, and a .NET + Next.js stack for agents and integrators.",
   path: "/developers",
 });
 
@@ -12,12 +12,12 @@ const discovery = [
   {
     href: "/openapi.json",
     title: "OpenAPI 3.1",
-    body: "Machine-readable HTTP contract for the ASP.NET Core API (auth, org, catalog, sales, CRM, demo).",
+    body: "Machine-readable HTTP contract for the Tindafy API (auth, org, catalog, sales, CRM, demo).",
   },
   {
     href: "/llms.txt",
     title: "llms.txt",
-    body: "Short orientation for agents: product positioning, public routes, and where to find the API.",
+    body: "Short orientation for agents: product positioning, public routes, and where to find the Tindafy API.",
   },
   {
     href: "/.well-known/api-catalog",
@@ -35,13 +35,24 @@ export default function DevelopersPage() {
   return (
     <PublicShell current="/developers">
       <main>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Developers</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tindafy API</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
-          Tindafy is a modular monolith: <strong className="font-medium text-ink">.NET 10</strong>{" "}
-          Minimal APIs + EF Core on PostgreSQL, and a{" "}
-          <strong className="font-medium text-ink">Next.js</strong> App Router UI that proxies{" "}
-          <code className="font-mono text-sm">/api/*</code> same-origin so JWT cookies stay
-          first-party.
+          Official documentation for the <strong className="font-medium text-ink">Tindafy API</strong>
+          : a modular monolith on <strong className="font-medium text-ink">.NET 10</strong> Minimal
+          APIs + EF Core (PostgreSQL), with a <strong className="font-medium text-ink">Next.js</strong>{" "}
+          App Router UI that proxies <code className="font-mono text-sm">/api/*</code> same-origin so
+          JWT cookies stay first-party.
+        </p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+          Source repository:{" "}
+          <a
+            href="https://github.com/domidomdomz/tindafy"
+            className="font-medium text-ink underline"
+            rel="noopener noreferrer"
+          >
+            github.com/domidomdomz/tindafy
+          </a>
+          .
         </p>
 
         <section className="mt-10" aria-labelledby="discovery-heading">
@@ -67,6 +78,21 @@ export default function DevelopersPage() {
           </ul>
         </section>
 
+        <section className="mt-12 border-t border-line pt-8" aria-labelledby="errors-heading">
+          <h2 id="errors-heading" className="text-lg font-semibold tracking-tight">
+            JSON error responses
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            The Tindafy API returns RFC 7807 <code className="font-mono text-xs">application/problem+json</code>{" "}
+            bodies with <code className="font-mono text-xs">title</code>,{" "}
+            <code className="font-mono text-xs">status</code>, <code className="font-mono text-xs">detail</code>,
+            a stable <code className="font-mono text-xs">code</code>, and a{" "}
+            <code className="font-mono text-xs">resolution</code> hint. Unknown{" "}
+            <code className="font-mono text-xs">/api/*</code> routes return the same shape instead of an empty
+            HTML page.
+          </p>
+        </section>
+
         <section className="mt-12 border-t border-line pt-8" aria-labelledby="auth-heading">
           <h2 id="auth-heading" className="text-lg font-semibold tracking-tight">
             Auth shape
@@ -88,7 +114,7 @@ export default function DevelopersPage() {
               <code className="font-mono text-xs">POST /api/auth/demo-login</code> with{" "}
               <code className="font-mono text-xs">{`{ "role": "Owner" }`}</code>.
             </li>
-            <li>Errors use RFC 7807 ProblemDetails. Money is PHP with decimal precision.</li>
+            <li>Money is PHP with decimal precision on the wire and in storage.</li>
           </ul>
         </section>
 

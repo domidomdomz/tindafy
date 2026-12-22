@@ -14,21 +14,30 @@ export type PublicMarkdownRoute = (typeof PUBLIC_MARKDOWN_ROUTES)[number];
 const pages: Record<PublicMarkdownRoute, string> = {
   "/": `# Tindafy
 
-Mobile-first POS, inventory, and retail CRM for Philippine shops. Multi-branch stock, offline checkout, and operational receipts in PHP.
+Tindafy is a mobile-first Philippine retail POS, multi-branch inventory, and retail CRM for small shops. Sell in PHP with online and offline checkout, lots/FEFO stock, suppliers and purchase orders, customers and loyalty, and operational receipts.
 
-## Positioning
+## What you can run
 
-Operational POS + inventory + retail CRM — not a licensed pharmacy system, and not BIR-certified OR/SI invoicing.
+Cashiers take payments recorded as cash, GCash, card, bank transfer, or other, then print or share an operational receipt. Stock stays honest per branch with optional lots, expiry, and FEFO guidance. When the network drops, offline checkout queues sales from a cached catalog and syncs when you reconnect.
+
+## Clear scope
+
+Operational POS + inventory + retail CRM — not a licensed pharmacy system, and not BIR-certified OR/SI invoicing. The public demo uses pharmacy-flavored OTC and sundries sample data so lots and expiry are easy to try.
+
+## Tindafy API
+
+- [Tindafy API portal](/developers)
+- [OpenAPI 3.1](/openapi.json)
+- [llms.txt](/llms.txt)
+- [RFC 9727 API catalog](/.well-known/api-catalog)
+- [GitHub](https://github.com/domidomdomz/tindafy)
 
 ## Next
 
 - [Features](/features)
 - [Public demo](/demo)
-- [Developers](/developers)
 - [About](/about)
 - [Privacy](/privacy)
-- [llms.txt](/llms.txt)
-- [OpenAPI 3.1](/openapi.json)
 `,
 
   "/features": `# Features
@@ -79,25 +88,31 @@ Demo login API: \`POST /api/auth/demo-login\` with \`{ "role": "Owner" }\`.
 - [Register your shop](/register)
 `,
 
-  "/developers": `# Developers
+  "/developers": `# Tindafy API
 
-Tindafy is a modular monolith: **.NET 10** Minimal APIs + EF Core on PostgreSQL, and a **Next.js** App Router UI that proxies \`/api/*\` same-origin so JWT cookies stay first-party.
+Official documentation for the **Tindafy API**: a modular monolith on **.NET 10** Minimal APIs + EF Core (PostgreSQL), with a **Next.js** App Router UI that proxies \`/api/*\` same-origin so JWT cookies stay first-party.
+
+Source: [github.com/domidomdomz/tindafy](https://github.com/domidomdomz/tindafy).
 
 ## Agent & integrator discovery
 
 Public HTML routes also negotiate \`text/markdown\` when requested with \`Accept: text/markdown\`.
 
-- [OpenAPI 3.1](/openapi.json) — Machine-readable HTTP contract for the ASP.NET Core API.
+- [OpenAPI 3.1](/openapi.json) — Machine-readable HTTP contract for the Tindafy API.
 - [llms.txt](/llms.txt) — Short orientation for agents.
 - [API catalog](/.well-known/api-catalog) — RFC 9727 linkset.
 - [robots.txt](/robots.txt) & [sitemap.xml](/sitemap.xml) — Public showcase crawlable; \`/app/\` disallowed for broad crawling.
+
+## JSON error responses
+
+\`/api/*\` returns RFC 7807 \`application/problem+json\` with \`code\` and \`resolution\` hints, including unmatched routes.
 
 ## Auth shape
 
 - Cookie JWT: \`tindafy_access\` / \`tindafy_refresh\`, HttpOnly, SameSite=Lax.
 - Claims include \`org_id\`, \`uid\`, \`role\`, \`is_demo\`, and optional \`branch_id\`.
 - Demo one-click login: \`POST /api/auth/demo-login\` with \`{ "role": "Owner" }\`.
-- Errors use RFC 7807 ProblemDetails. Money is PHP with decimal precision.
+- Money is PHP with decimal precision.
 
 ## Next
 

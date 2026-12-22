@@ -47,8 +47,15 @@ export function PublicFooter() {
             Privacy
           </Link>
           <Link href="/developers" className="hover:text-ink">
-            Developers
+            Tindafy API
           </Link>
+          <a
+            href="https://github.com/domidomdomz/tindafy"
+            className="hover:text-ink"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
           <Link href="/demo" className="hover:text-ink">
             Demo
           </Link>

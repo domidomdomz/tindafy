@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Email;
+using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Fiscal;
 using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Tenancy;
@@ -210,6 +211,11 @@ app.MapSaleEndpoints();
 app.MapPosSnapshotEndpoints();
 app.MapReportEndpoints();
 app.MapAuditEndpoints();
+
+// Unmatched /api/* routes must return ProblemDetails JSON (not an empty 404) for agents.
+app.MapFallback("/api/{**path}", (HttpRequest request) => ProblemDetailsExtensions.ApiRouteNotFound(request))
+    .ExcludeFromDescription()
+    .AllowAnonymous();
 
 if (!app.Environment.IsEnvironment("Testing"))
 {

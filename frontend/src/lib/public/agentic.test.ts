@@ -39,13 +39,25 @@ describe("decidePublicAgenticResponse", () => {
 
   it("returns 406 when Accept lists only unsupported types", () => {
     const result = decision("/", "application/xml");
-    expect(result).toEqual({
-      kind: "not_acceptable",
-      status: 406,
-      body: "Not Acceptable. Supported types: text/html, text/markdown.",
-      contentType: "text/plain; charset=utf-8",
-      vary: "Accept",
-    });
+    expect(result.kind).toBe("not_acceptable");
+    if (result.kind === "not_acceptable") {
+      expect(result.status).toBe(406);
+      expect(result.contentType).toBe("text/plain; charset=utf-8");
+      expect(result.body).toMatch(/Not Acceptable/i);
+    }
+  });
+
+  it("returns problem+json 406 when Accept prefers application/json on a public page", () => {
+    const result = decision("/", "application/json");
+    expect(result.kind).toBe("not_acceptable");
+    if (result.kind === "not_acceptable") {
+      expect(result.status).toBe(406);
+      expect(result.contentType).toBe("application/problem+json; charset=utf-8");
+      const body = JSON.parse(result.body) as Record<string, unknown>;
+      expect(body.status).toBe(406);
+      expect(body.code).toBe("http.not_acceptable");
+      expect(typeof body.resolution).toBe("string");
+    }
   });
 
   it("returns a real markdown 404 for unknown public paths", () => {
@@ -67,6 +79,19 @@ describe("decidePublicAgenticResponse", () => {
       expect(result.status).toBe(404);
       expect(result.contentType).toBe("text/html; charset=utf-8");
       expect(result.body).toContain("404");
+    }
+  });
+
+  it("returns problem+json 404 when Accept prefers JSON on unknown paths", () => {
+    const result = decision("/missing-route", "application/problem+json");
+    expect(result.kind).toBe("not_found");
+    if (result.kind === "not_found") {
+      expect(result.status).toBe(404);
+      expect(result.contentType).toBe("application/problem+json; charset=utf-8");
+      const body = JSON.parse(result.body) as Record<string, unknown>;
+      expect(body.status).toBe(404);
+      expect(body.code).toBe("http.not_found");
+      expect(String(body.resolution)).toMatch(/\/developers|openapi|llms/i);
     }
   });
 

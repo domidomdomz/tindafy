@@ -60,7 +60,8 @@ npx is-agentic <public-host> --json
 
 | Date (UTC) | Host | Score | Report URL | Notes |
 | --- | --- | --- | --- | --- |
-| 2026-12-22 | local `:3000` via `scripts/verify-agentic.ps1` | n/a (local) | — | Essentials OK. Ephemeral Cloudflare quick-tunnel scan returned `scan_failed` (scanner blocked by tunnel CDN). Re-run CLI on the Vercel URL and paste score + `report_url` here. |
+| 2026-12-22 | local `:3000` via `scripts/verify-agentic.ps1` | n/a (local) | — | Essentials OK. Ephemeral Cloudflare quick-tunnel scan returned `scan_failed` (scanner blocked by tunnel CDN). |
+| 2026-12-22 | https://tindafy.vercel.app | 74 / 100 (pre-fix) | is-agentic.com | Fixes shipped for homepage content, ProblemDetails API 404s, JSON Accept errors, JSON-LD, Tindafy API docs discoverability. Redeploy Vercel + Render, then rescan and replace this row. |
 
 ## Deploy
 - [ ] Neon migrations applied — [`DEPLOY.md`](DEPLOY.md) §1

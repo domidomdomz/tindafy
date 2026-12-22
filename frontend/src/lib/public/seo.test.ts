@@ -9,9 +9,14 @@ describe("publicPageMetadata", () => {
       path: "/",
     });
 
-    expect(metadata.title).toEqual({ absolute: "Tindafy" });
+    expect(metadata.title).toEqual({
+      absolute: "Tindafy · Philippine retail POS & inventory",
+    });
     expect(metadata.alternates?.canonical).toBe("/");
-    expect(metadata.openGraph?.title).toBe("Tindafy");
+    expect(metadata.openGraph?.title).toBe("Tindafy · Philippine retail POS & inventory");
+    expect(metadata.keywords).toEqual(
+      expect.arrayContaining(["Tindafy", "Philippine retail POS", "Tindafy API"]),
+    );
   });
 
   it("applies the template-friendly title on nested pages", () => {

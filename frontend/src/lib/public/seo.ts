@@ -20,12 +20,27 @@ export function publicPageMetadata({
   const canonicalPath = path === "/" ? "/" : path.startsWith("/") ? path : `/${path}`;
   const url = `${siteUrl()}${canonicalPath === "/" ? "" : canonicalPath}`;
   const isHome = canonicalPath === "/";
-  const documentTitle = isHome ? { absolute: "Tindafy" } : title;
-  const socialTitle = isHome ? "Tindafy" : `${title} · Tindafy`;
+  const documentTitle = isHome
+    ? { absolute: "Tindafy · Philippine retail POS & inventory" }
+    : title;
+  const socialTitle = isHome
+    ? "Tindafy · Philippine retail POS & inventory"
+    : `${title} · Tindafy`;
 
   return {
     title: documentTitle,
     description,
+    keywords: isHome
+      ? [
+          "Tindafy",
+          "Philippine retail POS",
+          "multi-branch inventory",
+          "offline checkout",
+          "retail CRM",
+          "Tindafy API",
+          "PHP POS",
+        ]
+      : undefined,
     alternates: {
       canonical: canonicalPath,
     },
