@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=tindafy;Username=tindafy;Password=Tindafy_Dev_2026
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test backend/Tindafy.sln --configuration Release --verbosity minimal
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -f backend/Dockerfile -t tindafy-api:ci .
+
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: tindafy
+          POSTGRES_USER: tindafy
+          POSTGRES_PASSWORD: Tindafy_Dev_2026
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tindafy -d tindafy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Install EF tool
+        run: dotnet tool install --global dotnet-ef --version 10.0.2
+
+      - name: Migrate database
+        run: >
+          dotnet ef database update
+          --project backend/src/Tindafy.Api
+          --startup-project backend/src/Tindafy.Api
+
+      - name: Start API
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          Cors__AllowedOrigins__0: http://localhost:3000
+          Demo__SeedOnStartup: "true"
+          Jwt__Issuer: tindafy
+          Jwt__Audience: tindafy-web
+          Jwt__SigningKey: CHANGE_ME_DEV_ONLY_MIN_32_CHARS_LONG_KEY_123456
+        run: |
+          nohup dotnet run --project backend/src/Tindafy.Api --launch-profile http \
+            > /tmp/tindafy-api.log 2>&1 &
+          echo $! > /tmp/tindafy-api.pid
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:5080/api/health/ready >/dev/null; then
+              echo "API ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API failed to become ready"
+          cat /tmp/tindafy-api.log
+          exit 1
+
+      - name: Playwright
+        working-directory: frontend
+        env:
+          CI: true
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
+      - name: API logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/tindafy-api.log ]; then cat /tmp/tindafy-api.log; fi

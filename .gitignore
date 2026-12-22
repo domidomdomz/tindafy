@@ -10,6 +10,10 @@ node_modules/
 frontend/.next/
 frontend/out/
 frontend/.vercel/
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
+frontend/playwright/.cache/
 
 # Secrets & local uploads
 .env

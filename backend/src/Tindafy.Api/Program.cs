@@ -211,12 +211,22 @@ app.MapPosSnapshotEndpoints();
 app.MapReportEndpoints();
 app.MapAuditEndpoints();
 
-var demoOptions = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<DemoOptions>>().Value;
-if (demoOptions.SeedOnStartup && !app.Environment.IsEnvironment("Testing"))
+if (!app.Environment.IsEnvironment("Testing"))
 {
     using var scope = app.Services.CreateScope();
-    var seeder = scope.ServiceProvider.GetRequiredService<DemoOrgSeeder>();
-    await seeder.EnsureSeededAsync();
+    var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    if (configuration.GetValue("Database:MigrateOnStartup", false))
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
+
+    var demoOptions = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<DemoOptions>>().Value;
+    if (demoOptions.SeedOnStartup)
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DemoOrgSeeder>();
+        await seeder.EnsureSeededAsync();
+    }
 }
 
 app.Run();
