@@ -4,19 +4,20 @@ overview: Implement customers, optional loyalty, follow-up tasks, sales/inventor
 todos:
   - id: phase5-customers
     content: "Task 5.1: Customers CRUD/search and optional link on sales"
-    status: pending
+    status: completed
   - id: phase5-loyalty
     content: "Task 5.2: Simple loyalty earn/redeem ledger when LoyaltyEnabled"
-    status: pending
+    status: completed
   - id: phase5-tasks
     content: "Task 5.3: Customer follow-up tasks with non-medical copy"
-    status: pending
+    status: completed
   - id: phase5-reports
     content: "Task 5.4: Dashboard KPIs + sales day/week/month/custom + inventory alerts + branch rollup"
-    status: pending
+    status: completed
   - id: phase5-audit
     content: "Task 5.5: IAuditWriter + Owner-only audit UI"
-    status: pending
+    status: completed
+isProject: false
 ---
 
 # Phase 5: Retail CRM, Reports & Audit
