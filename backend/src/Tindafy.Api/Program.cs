@@ -124,6 +124,19 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterOrgValidator>();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Tindafy API";
+        document.Info.Version = "1.0.0";
+        document.Info.Description =
+            "Operational POS + inventory + retail CRM for Philippine shops (PHP). " +
+            "Not a licensed pharmacy system; not BIR-certified OR/SI invoicing. " +
+            "Auth uses HttpOnly JWT cookies (tindafy_access / tindafy_refresh).";
+        return Task.CompletedTask;
+    });
+});
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
@@ -177,6 +190,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
+app.MapOpenApi();
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapDemoEndpoints();

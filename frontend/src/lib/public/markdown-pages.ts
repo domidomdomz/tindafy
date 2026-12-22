@@ -1,0 +1,204 @@
+/** Markdown bodies for public showcase routes (Accept: text/markdown). */
+
+export const PUBLIC_MARKDOWN_ROUTES = [
+  "/",
+  "/features",
+  "/demo",
+  "/developers",
+  "/about",
+  "/privacy",
+] as const;
+
+export type PublicMarkdownRoute = (typeof PUBLIC_MARKDOWN_ROUTES)[number];
+
+const pages: Record<PublicMarkdownRoute, string> = {
+  "/": `# Tindafy
+
+Mobile-first POS, inventory, and retail CRM for Philippine shops. Multi-branch stock, offline checkout, and operational receipts in PHP.
+
+## Positioning
+
+Operational POS + inventory + retail CRM — not a licensed pharmacy system, and not BIR-certified OR/SI invoicing.
+
+## Next
+
+- [Features](/features)
+- [Public demo](/demo)
+- [Developers](/developers)
+- [About](/about)
+- [Privacy](/privacy)
+- [llms.txt](/llms.txt)
+- [OpenAPI 3.1](/openapi.json)
+`,
+
+  "/features": `# Features
+
+Built for small Philippine shops that need counter sales, branch stock, and light CRM — priced and totaled in pesos.
+
+## What you can run
+
+- **Point of sale** — Mobile-first checkout with cash, GCash, card, and bank transfer recorded in PHP. Operational receipts only — not BIR-certified OR/SI.
+- **Offline checkout** — Cashiers sell from a cached catalog when the network drops, then sync when online. CRM, reports, and stock admin stay online-only.
+- **Multi-branch stock** — Per-branch quantities, lots with expiry, FEFO guidance, low-stock alerts, and transfers between branches you assign.
+- **Suppliers & purchase orders** — Draft → ordered → partial or full goods receipt. Close short or cancel when the supplier cannot finish the order.
+- **Retail CRM** — Customers, purchase history, notes, optional loyalty earn/redeem, and follow-up tasks — without clinical or prescription workflows.
+- **Reports & audit** — Sales by day, week, month, or custom range; inventory near-expiry; open POs; Owner-only audit trail for voids and settings changes.
+
+## Clear scope
+
+- Not a licensed pharmacy system — no Rx, controlled substances, or clinical advice.
+- Receipts are operational only — not BIR-certified fiscal documents.
+- Payments are recorded manually; there is no live GCash/PayMongo capture in v1.
+
+## Next
+
+- [Try the demo](/demo)
+- [Developer portal](/developers)
+`,
+
+  "/demo": `# Public demo
+
+Explore a resettable Philippine retail workspace with OTC/sundries sample stock, purchase orders, loyalty, and operational receipts in PHP.
+
+## Before you enter
+
+- Not a licensed pharmacy system — no Rx or controlled-substance workflows.
+- Receipts are operational only — not BIR-certified OR/SI invoicing.
+- Free-tier hosts may cold-start the API (a short “waking server” pause is normal for portfolio demos and trials). A paying shop’s live POS should plan for an always-warm API tier.
+
+## One-click role login
+
+Open [/demo](/demo) in a browser to pick Owner, Manager, Cashier, or Inventory and enter the workspace. Reset restores the seeded snapshot.
+
+Demo login API: \`POST /api/auth/demo-login\` with \`{ "role": "Owner" }\`.
+
+## Next
+
+- [Features](/features)
+- [Sign in](/login)
+- [Register your shop](/register)
+`,
+
+  "/developers": `# Developers
+
+Tindafy is a modular monolith: **.NET 10** Minimal APIs + EF Core on PostgreSQL, and a **Next.js** App Router UI that proxies \`/api/*\` same-origin so JWT cookies stay first-party.
+
+## Agent & integrator discovery
+
+Public HTML routes also negotiate \`text/markdown\` when requested with \`Accept: text/markdown\`.
+
+- [OpenAPI 3.1](/openapi.json) — Machine-readable HTTP contract for the ASP.NET Core API.
+- [llms.txt](/llms.txt) — Short orientation for agents.
+- [API catalog](/.well-known/api-catalog) — RFC 9727 linkset.
+- [robots.txt](/robots.txt) & [sitemap.xml](/sitemap.xml) — Public showcase crawlable; \`/app/\` disallowed for broad crawling.
+
+## Auth shape
+
+- Cookie JWT: \`tindafy_access\` / \`tindafy_refresh\`, HttpOnly, SameSite=Lax.
+- Claims include \`org_id\`, \`uid\`, \`role\`, \`is_demo\`, and optional \`branch_id\`.
+- Demo one-click login: \`POST /api/auth/demo-login\` with \`{ "role": "Owner" }\`.
+- Errors use RFC 7807 ProblemDetails. Money is PHP with decimal precision.
+
+## Next
+
+- [Open the demo](/demo)
+- [View OpenAPI](/openapi.json)
+`,
+
+  "/about": `# About Tindafy
+
+Tindafy is a mobile-first workspace for small Philippine retail shops: sell at the counter, keep branch stock honest, and keep light customer follow-ups in one place — always in PHP.
+
+## Positioning
+
+The public demo is pharmacy-flavored (OTC and sundries with lots and expiry) so inventory workflows are easy to try. That does **not** make Tindafy a regulated pharmacy system. Prescriptions, controlled substances, pharmacist licensing, and clinical decision support are out of scope.
+
+v1 issues **operational receipts** only. Official Receipt / Sales Invoice compliance (BIR-certified fiscal documents) is intentionally deferred.
+
+## Who it is for
+
+- Shop owners evaluating multi-branch POS + inventory on a phone or tablet.
+- Recruiters and clients reviewing a working portfolio demo with resettable data.
+- Developers and agents that prefer OpenAPI, llms.txt, and prerendered public HTML.
+
+## Hosting note
+
+The trial site may run on free-tier hosts that sleep. That is acceptable for demos and evaluations. A paying shop’s live POS should plan for an always-warm API so cashiers are not waiting on cold starts.
+
+## Next
+
+- [Try the demo](/demo)
+- [See features](/features)
+`,
+
+  "/privacy": `# Privacy
+
+This notice explains how the Tindafy web app handles information for the public demo and for shops that register their own organization. It is written for product transparency, not as legal advice.
+
+## What we store
+
+- **Account data:** email, display name, role, branch assignments, and organization settings you enter at registration or in settings.
+- **Operational retail data:** products, stock, suppliers, purchase orders, sales, customers, loyalty ledgers, tasks, and audit events scoped to your organization.
+- **Demo sandbox:** seeded OTC/sundries sample data shared by public demo logins. Anyone can reset it to the snapshot; treat demo content as public and non-sensitive.
+
+## Cookies & sessions
+
+Authentication uses HttpOnly cookies (\`tindafy_access\` and \`tindafy_refresh\`) with SameSite=Lax. Tokens are not stored in localStorage. We do not use third-party advertising cookies on the public showcase pages.
+
+## Isolation
+
+Registered shops are multi-tenant. Server-side filters scope queries to your organization. Cross-tenant lookups return not found rather than revealing whether another org’s records exist.
+
+## Questions
+
+For demo resets, use the control on the [demo page](/demo). For registered organizations, manage users and settings inside the workspace. Do not enter real patient clinical data — Tindafy is not a licensed pharmacy or clinical system.
+`,
+};
+
+export function markdownForPublicRoute(pathname: string): string | null {
+  const normalized = normalizePublicPath(pathname);
+  if (!(PUBLIC_MARKDOWN_ROUTES as readonly string[]).includes(normalized)) {
+    return null;
+  }
+  return pages[normalized as PublicMarkdownRoute];
+}
+
+export function normalizePublicPath(pathname: string): string {
+  if (!pathname || pathname === "/") return "/";
+  const trimmed = pathname.replace(/\/+$/, "");
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
+export function notFoundMarkdown(): string {
+  return `# 404 Not Found
+
+This path is not a Tindafy public page.
+
+## Recover
+
+- [Home](/)
+- [Developers](/developers)
+- [llms.txt](/llms.txt)
+- [XML sitemap](/sitemap.xml)
+- [OpenAPI](/openapi.json)
+`;
+}
+
+export function notFoundHtml(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>404 · Tindafy</title>
+</head>
+<body>
+  <main>
+    <h1>404</h1>
+    <p>This path is not a Tindafy public page.</p>
+    <p>Try the <a href="/">home page</a>, <a href="/developers">developers</a>, or <a href="/llms.txt">llms.txt</a>.</p>
+  </main>
+</body>
+</html>
+`;
+}

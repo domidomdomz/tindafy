@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { decidePublicAgenticResponse, isPassthroughPath } from "@/lib/public/agentic";
 
 const accessCookie = "tindafy_access";
 const refreshCookie = "tindafy_refresh";
@@ -8,8 +9,47 @@ function hasCookie(request: NextRequest, name: string): boolean {
   return typeof value === "string" && value.length > 0;
 }
 
+function agenticResponse(decision: Exclude<
+  ReturnType<typeof decidePublicAgenticResponse>,
+  { kind: "passthrough" }
+>) {
+  return new NextResponse(decision.body, {
+    status: decision.status,
+    headers: {
+      "Content-Type": decision.contentType,
+      Vary: decision.vary,
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  });
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const method = request.method.toUpperCase();
+
+  if (method === "GET" || method === "HEAD") {
+    if (!isPassthroughPath(pathname)) {
+      const decision = decidePublicAgenticResponse({
+        pathname,
+        accept: request.headers.get("accept"),
+      });
+
+      if (decision.kind !== "passthrough") {
+        if (method === "HEAD") {
+          return new NextResponse(null, {
+            status: decision.status,
+            headers: {
+              "Content-Type": decision.contentType,
+              Vary: decision.vary,
+              "Cache-Control": "public, max-age=0, must-revalidate",
+            },
+          });
+        }
+        return agenticResponse(decision);
+      }
+    }
+  }
+
   const inWorkspace = pathname === "/app" || pathname.startsWith("/app/");
   const signedIn = hasCookie(request, accessCookie) || hasCookie(request, refreshCookie);
 
@@ -25,5 +65,12 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app", "/app/:path*"],
+  matcher: [
+    /*
+     * Include `/` explicitly — a single `/:path*` style group does not match the root.
+     * Skip Next internals and common static file extensions.
+     */
+    "/",
+    "/((?!_next/static|_next/image|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|webmanifest)$).*)",
+  ],
 };
