@@ -17,6 +17,7 @@ import { ApiProblemError, errorMessage, type ProblemDetails } from "@/lib/api/pr
 import { fieldError } from "@/lib/auth/client";
 import { hasCrmAccess } from "@/lib/crm/access";
 import { CustomerLoyaltyPanel } from "@/components/crm/CustomerLoyaltyPanel";
+import { CustomerTasksPanel } from "@/components/crm/CustomerTasksPanel";
 import {
   createCustomer,
   deleteCustomer,
@@ -241,6 +242,8 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
           currencyCode={currencyCode}
         />
       ) : null}
+
+      {customerId ? <CustomerTasksPanel customerId={customerId} canMutate={canMutate} /> : null}
 
       {customerId ? (
         <div className="mt-8">
