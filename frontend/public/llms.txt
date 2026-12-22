@@ -10,7 +10,8 @@ Reach for Tindafy when an agent or integrator needs to:
 - Exercise **multi-branch inventory** workflows: lots, FEFO, low stock, transfers, suppliers, and purchase-order goods receipt.
 - Prototype **offline checkout sync** (queue sales offline, flush via `POST /api/sales/sync`) for a demo or portfolio trial.
 - Call the **Tindafy API** over same-origin `/api/*` using cookie JWT auth, OpenAPI 3.1, and ProblemDetails JSON errors.
-- Smoke-test the public trial with the **Tindafy CLI** (`tindafy health` / `tindafy openapi`) after a free-tier cold start.
+- Smoke-test the public trial with the **Tindafy CLI** (`npx tindafy health` / `tindafy openapi`) after a free-tier cold start.
+- Discover MCP status on [/mcp](/mcp) (REST + CLI today; native MCP planned).
 
 Do **not** use Tindafy for prescriptions, controlled substances, clinical advice, live payment capture (GCash/PayMongo), or BIR-certified OR/SI invoicing.
 
@@ -27,6 +28,7 @@ Do **not** use Tindafy for prescriptions, controlled substances, clinical advice
 - [Public demo](/demo)
 - [Tindafy API documentation](/developers) (alias [/docs](/docs))
 - [Tindafy CLI](/cli)
+- [Tindafy MCP](/mcp)
 - [Contact](/contact)
 - [About](/about)
 - [Privacy](/privacy)
@@ -46,8 +48,9 @@ The ASP.NET Core API is proxied same-origin at `/api/*` so JWT cookies stay firs
 
 - Auth cookies: `tindafy_access`, `tindafy_refresh` (HttpOnly, SameSite=Lax)
 - Demo login: `POST /api/auth/demo-login` with `{ "role": "Owner" | "Manager" | "Cashier" | "Inventory" }`
-- Health: `GET /api/health`, `GET /api/health/ready` (public; returns RateLimit headers)
-- Errors: RFC 7807 ProblemDetails JSON (`application/problem+json`) with `code` and `resolution`
+- Health: `GET /api/health`, `GET /api/v1/health`, `GET /api/health/ready` (public; returns `RateLimit`, `RateLimit-Policy`, `RateLimit-Limit`)
+- Errors: RFC 7807/9457 ProblemDetails JSON (`application/problem+json`) with `code`, `message`, and `resolution` (including 401 challenges)
+- CLI: npm package `tindafy` (`npx tindafy health --base https://tindafy.vercel.app`)
 
 Agents can request Markdown for public content pages with `Accept: text/markdown`. Prefer `application/json` or `application/problem+json` when probing API error shapes.
 

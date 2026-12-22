@@ -7,6 +7,7 @@ const publicPages = [
   { path: "/developers", heading: /Tindafy API documentation/i },
   { path: "/docs", heading: /Tindafy API documentation/i },
   { path: "/cli", heading: /Tindafy CLI/i },
+  { path: "/mcp", heading: /Tindafy MCP/i },
   { path: "/contact", heading: /Contact Tindafy/i },
   { path: "/about", heading: /About/i },
   { path: "/privacy", heading: /Privacy/i },

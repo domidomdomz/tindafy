@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Official Tindafy CLI for health checks and OpenAPI discovery against the Tindafy API",
   "bin": {
-    "tindafy": "./bin/tindafy.js"
+    "tindafy": "bin/tindafy.js"
   },
   "type": "module",
   "engines": {
@@ -19,15 +19,24 @@
     "cli",
     "pos",
     "openapi",
-    "philippine-retail"
+    "philippine-retail",
+    "tindafy-api"
   ],
+  "homepage": "https://tindafy.vercel.app/cli",
+  "bugs": {
+    "url": "https://github.com/domidomdomz/tindafy/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/domidomdomz/tindafy.git",
     "directory": "packages/tindafy-cli"
   },
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "prepublishOnly": "node --test test/*.test.js"
   }
 }

@@ -436,7 +436,13 @@ public sealed class CsrfOriginMiddleware(RequestDelegate next, IConfiguration co
                     detail: "Origin is not allowed.",
                     statusCode: StatusCodes.Status403Forbidden,
                     title: "Forbidden",
-                    extensions: new Dictionary<string, object?> { ["code"] = "csrf.origin_rejected" })
+                    extensions: new Dictionary<string, object?>
+                    {
+                        ["code"] = "csrf.origin_rejected",
+                        ["message"] = "Origin is not allowed.",
+                        ["resolution"] =
+                            "Call mutating /api/* routes same-origin from the Vercel app, or add your origin to Cors:AllowedOrigins.",
+                    })
                 .ExecuteAsync(context);
             return;
         }

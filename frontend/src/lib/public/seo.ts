@@ -21,10 +21,10 @@ export function publicPageMetadata({
   const url = `${siteUrl()}${canonicalPath === "/" ? "" : canonicalPath}`;
   const isHome = canonicalPath === "/";
   const documentTitle = isHome
-    ? { absolute: "Tindafy · Philippine retail POS & inventory" }
+    ? { absolute: "Tindafy Philippine retail POS · Tindafy multi branch inventory" }
     : title;
   const socialTitle = isHome
-    ? "Tindafy · Philippine retail POS & inventory"
+    ? "Tindafy Philippine retail POS · Tindafy multi branch inventory"
     : `${title} · Tindafy`;
 
   return {

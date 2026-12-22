@@ -33,15 +33,17 @@ export default function CliPage() {
             From the repository (Node.js 22+):
           </p>
           <pre className="mt-3 overflow-x-auto border border-line bg-panel p-4 font-mono text-xs leading-6 text-ink">
+            {`npx tindafy health --base https://tindafy.vercel.app
+npx tindafy openapi --base https://tindafy.vercel.app`}
+          </pre>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            Official npm package name: <code className="font-mono text-xs">tindafy</code>. From a
+            checkout of the monorepo:
+          </p>
+          <pre className="mt-3 overflow-x-auto border border-line bg-panel p-4 font-mono text-xs leading-6 text-ink">
             {`npm --prefix packages/tindafy-cli install
 npm --prefix packages/tindafy-cli link
 tindafy --help`}
-          </pre>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            Or run without a global link:
-          </p>
-          <pre className="mt-3 overflow-x-auto border border-line bg-panel p-4 font-mono text-xs leading-6 text-ink">
-            {`node packages/tindafy-cli/bin/tindafy.js health --base https://tindafy.vercel.app`}
           </pre>
         </section>
 

@@ -8,6 +8,7 @@ const paths = [
   "/developers",
   "/docs",
   "/cli",
+  "/mcp",
   "/contact",
   "/about",
   "/privacy",

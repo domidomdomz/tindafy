@@ -54,7 +54,7 @@ function Assert-Status([string]$Path, [int]$Expected, [hashtable]$Headers = @{})
 
 Write-Host "Verifying agentic surface at $BaseUrl"
 
-foreach ($path in @("/", "/features", "/demo", "/developers", "/docs", "/cli", "/contact", "/about", "/privacy")) {
+foreach ($path in @("/", "/features", "/demo", "/developers", "/docs", "/cli", "/mcp", "/contact", "/about", "/privacy")) {
   $r = Assert-Status $path 200
   if ($null -ne $r -and $r.Body -notmatch "<h1[\s>]") {
     $failures.Add("$path — missing <h1>") | Out-Null

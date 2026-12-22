@@ -106,6 +106,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
                 return Task.CompletedTask;
             },
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                await ApiProblemJson.WriteAsync(
+                    context.Response,
+                    StatusCodes.Status401Unauthorized,
+                    title: "Unauthorized",
+                    detail: "Authentication is required for this Tindafy API endpoint.",
+                    code: "auth.unauthenticated",
+                    resolution:
+                    "Sign in with POST /api/auth/login or POST /api/auth/demo-login so tindafy_access / tindafy_refresh cookies are set, then retry.",
+                    instance: context.Request.Path.Value,
+                    cancellationToken: context.HttpContext.RequestAborted);
+            },
+            OnForbidden = async context =>
+            {
+                await ApiProblemJson.WriteAsync(
+                    context.Response,
+                    StatusCodes.Status403Forbidden,
+                    title: "Forbidden",
+                    detail: "Your role or branch assignment cannot perform this action.",
+                    code: "auth.forbidden",
+                    resolution: "Use a role or branch that is allowed for this endpoint (see OpenAPI security and AuthPolicies).",
+                    instance: context.Request.Path.Value,
+                    cancellationToken: context.HttpContext.RequestAborted);
+            },
         };
     });
 
@@ -199,6 +225,75 @@ app.UseMiddleware<RateLimitHeadersMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseStatusCodePages(async statusCodeContext =>
+{
+    var http = statusCodeContext.HttpContext;
+    if (!http.Request.Path.StartsWithSegments("/api") || http.Response.HasStarted)
+    {
+        return;
+    }
+
+    // Skip if a body was already written (ProblemDetails, JSON payloads, etc.).
+    if (http.Response.ContentLength is > 0)
+    {
+        return;
+    }
+
+    var status = http.Response.StatusCode;
+    if (status is < 400 or >= 600)
+    {
+        return;
+    }
+
+    var (title, code, detail, resolution) = status switch
+    {
+        StatusCodes.Status400BadRequest => (
+            "Bad Request",
+            "http.bad_request",
+            "The request was invalid.",
+            "Correct the request body or query parameters and retry. See /openapi.json."),
+        StatusCodes.Status401Unauthorized => (
+            "Unauthorized",
+            "auth.unauthenticated",
+            "Authentication is required for this Tindafy API endpoint.",
+            "Sign in with POST /api/auth/login or POST /api/auth/demo-login, then retry."),
+        StatusCodes.Status403Forbidden => (
+            "Forbidden",
+            "auth.forbidden",
+            "Your role or branch assignment cannot perform this action.",
+            "Use a role or branch that is allowed for this endpoint."),
+        StatusCodes.Status404NotFound => (
+            "Not Found",
+            "route.not_found",
+            $"No Tindafy API endpoint matches '{http.Request.Path}'.",
+            "Inspect /openapi.json or start with GET /api/health."),
+        StatusCodes.Status405MethodNotAllowed => (
+            "Method Not Allowed",
+            "http.method_not_allowed",
+            $"HTTP {http.Request.Method} is not allowed for '{http.Request.Path}'.",
+            "Use a method documented for this path in /openapi.json."),
+        StatusCodes.Status429TooManyRequests => (
+            "Too Many Requests",
+            "http.rate_limited",
+            "Rate limit exceeded for this client.",
+            "Slow down and retry after the Retry-After / RateLimit window."),
+        _ => (
+            "Request failed",
+            $"http.status_{status}",
+            $"The Tindafy API returned HTTP {status}.",
+            "See /openapi.json and /developers for expected request shapes."),
+    };
+
+    await ApiProblemJson.WriteAsync(
+        http.Response,
+        status,
+        title,
+        detail,
+        code,
+        resolution,
+        instance: http.Request.Path.Value,
+        cancellationToken: http.RequestAborted);
+});
 
 app.MapOpenApi();
 app.MapHealthEndpoints();

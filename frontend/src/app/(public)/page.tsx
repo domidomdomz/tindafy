@@ -97,7 +97,12 @@ export default function HomePage() {
             <Link href="/cli" className="font-medium text-ink underline">
               Tindafy CLI
             </Link>
-            . Source lives on{" "}
+            , and{" "}
+            <Link href="/mcp" className="font-medium text-ink underline">
+              Tindafy MCP
+            </Link>{" "}
+            status. Public probe:{" "}
+            <code className="font-mono text-xs">GET /api/v1/health</code>. Source lives on{" "}
             <a
               href="https://github.com/domidomdomz/tindafy"
               className="font-medium text-ink underline"
@@ -106,8 +111,9 @@ export default function HomePage() {
               GitHub
             </a>
             . Errors from <code className="font-mono text-xs">/api/*</code> return RFC 7807
-            ProblemDetails JSON with stable codes and resolution hints. Public probes:{" "}
-            <code className="font-mono text-xs">GET /api/health</code>.
+            ProblemDetails JSON with stable <code className="font-mono text-xs">code</code>,{" "}
+            <code className="font-mono text-xs">message</code>, and{" "}
+            <code className="font-mono text-xs">resolution</code> fields (including HTTP 401).
           </p>
         </section>
       </main>

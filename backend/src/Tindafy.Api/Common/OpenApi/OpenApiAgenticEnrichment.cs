@@ -78,7 +78,7 @@ internal static partial class OpenApiAgenticEnrichment
 
             ## Rate limits
 
-            Responses include `RateLimit` / `RateLimit-Policy` headers. HTTP 429 includes `Retry-After`.
+            Responses include IETF `RateLimit` / `RateLimit-Policy` plus compatibility `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`. HTTP 429 includes `Retry-After`.
             """;
 
         document.Servers =

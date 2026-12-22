@@ -7,6 +7,7 @@ public static class ProblemDetailsExtensions
         var extensions = new Dictionary<string, object?>
         {
             ["code"] = error.Code,
+            ["message"] = error.Message,
             ["resolution"] = ResolutionFor(error),
         };
 
@@ -43,8 +44,9 @@ public static class ProblemDetailsExtensions
             extensions: new Dictionary<string, object?>
             {
                 ["code"] = "route.not_found",
+                ["message"] = $"No Tindafy API endpoint matches '{instance}'.",
                 ["resolution"] =
-                    "Inspect the OpenAPI 3.1 document (frontend /openapi.json or API /openapi/v1.json), start with GET /api/health, or read the developer portal at /developers.",
+                    "Inspect the OpenAPI 3.1 document (frontend /openapi.json or API /openapi/v1.json), start with GET /api/health or GET /api/v1/health, or read the developer portal at /developers.",
             });
     }
 

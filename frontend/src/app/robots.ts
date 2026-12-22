@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
           "/developers",
           "/docs",
           "/cli",
+          "/mcp",
           "/contact",
           "/about",
           "/privacy",

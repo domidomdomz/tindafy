@@ -7,6 +7,7 @@ export const PUBLIC_MARKDOWN_ROUTES = [
   "/developers",
   "/docs",
   "/cli",
+  "/mcp",
   "/contact",
   "/about",
   "/privacy",
@@ -41,6 +42,7 @@ Operational POS + inventory + retail CRM — not a licensed pharmacy system, and
 - [Public demo](/demo)
 - [Tindafy API](/developers)
 - [Tindafy CLI](/cli)
+- [Tindafy MCP](/mcp)
 - [Contact](/contact)
 - [About](/about)
 - [Privacy](/privacy)
@@ -172,6 +174,22 @@ Source: [packages/tindafy-cli on GitHub](https://github.com/domidomdomz/tindafy/
 
 - [Tindafy API docs](/developers)
 - [OpenAPI](/openapi.json)
+`,
+
+  "/mcp": `# Tindafy MCP
+
+Looking for a **Tindafy MCP** server? A dedicated Model Context Protocol endpoint is not published yet. Agents should integrate through the official **Tindafy API** and **Tindafy CLI** on this domain until Streamable HTTP MCP ships.
+
+## What to use instead
+
+- [Tindafy API documentation](/developers) — OpenAPI 3.1, ProblemDetails JSON errors, RateLimit headers
+- \`GET /api/v1/health\` — public reachability probe
+- [Tindafy CLI](/cli) — \`npx tindafy health\`
+- [/openapi.json](/openapi.json) — machine-readable contract
+
+## MCP roadmap
+
+When a Tindafy MCP server is available, this page will link the Streamable HTTP endpoint. Until then, treat this URL as the canonical discovery page for “Tindafy MCP” searches. Source: [github.com/domidomdomz/tindafy](https://github.com/domidomdomz/tindafy).
 `,
 
   "/contact": `# Contact Tindafy

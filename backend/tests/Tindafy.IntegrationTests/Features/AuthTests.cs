@@ -254,6 +254,12 @@ public class AuthTests : IClassFixture<TindafyWebAppFactory>
         var anonymous = CreateClient();
         var unauthenticated = await anonymous.GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.Unauthorized, unauthenticated.StatusCode);
+        Assert.Contains("problem+json", unauthenticated.Content.Headers.ContentType?.MediaType ?? "", StringComparison.Ordinal);
+        await using var unauthStream = await unauthenticated.Content.ReadAsStreamAsync();
+        using var unauthDoc = await System.Text.Json.JsonDocument.ParseAsync(unauthStream);
+        Assert.Equal("auth.unauthenticated", unauthDoc.RootElement.GetProperty("code").GetString());
+        Assert.True(unauthDoc.RootElement.TryGetProperty("resolution", out _));
+        Assert.True(unauthDoc.RootElement.TryGetProperty("message", out _));
 
         var email = UniqueEmail();
         var client = CreateClient();

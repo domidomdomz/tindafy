@@ -32,6 +32,22 @@ public sealed class RateLimitHeadersMiddleware(RequestDelegate next)
                     $"\"{DefaultPolicy}\";r={DefaultLimit};t={DefaultWindowSeconds}";
             }
 
+            // Compatibility fields observed by is-agentic / Ora alongside the IETF structured fields.
+            if (!headers.ContainsKey("RateLimit-Limit"))
+            {
+                headers["RateLimit-Limit"] = DefaultLimit.ToString();
+            }
+
+            if (!headers.ContainsKey("RateLimit-Remaining"))
+            {
+                headers["RateLimit-Remaining"] = DefaultLimit.ToString();
+            }
+
+            if (!headers.ContainsKey("RateLimit-Reset"))
+            {
+                headers["RateLimit-Reset"] = DefaultWindowSeconds.ToString();
+            }
+
             if (context.Response.StatusCode == StatusCodes.Status429TooManyRequests
                 && !headers.ContainsKey("Retry-After"))
             {

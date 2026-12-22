@@ -10,10 +10,12 @@ describe("publicPageMetadata", () => {
     });
 
     expect(metadata.title).toEqual({
-      absolute: "Tindafy · Philippine retail POS & inventory",
+      absolute: "Tindafy Philippine retail POS · Tindafy multi branch inventory",
     });
     expect(metadata.alternates?.canonical).toBe("/");
-    expect(metadata.openGraph?.title).toBe("Tindafy · Philippine retail POS & inventory");
+    expect(metadata.openGraph?.title).toBe(
+      "Tindafy Philippine retail POS · Tindafy multi branch inventory",
+    );
     expect(metadata.keywords).toEqual(
       expect.arrayContaining(["Tindafy", "Philippine retail POS", "Tindafy API"]),
     );
