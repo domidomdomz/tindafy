@@ -44,14 +44,19 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    if (process.env.NODE_ENV === "production") {
+    const configured = process.env.TINDAFY_API_ORIGIN?.trim().replace(/\/$/, "");
+    const apiOrigin =
+      configured ||
+      (process.env.NODE_ENV === "production" ? undefined : "http://localhost:5080");
+
+    if (!apiOrigin) {
       return [];
     }
 
     return [
       {
         source: "/api/:path*",
-        destination: "http://localhost:5080/api/:path*",
+        destination: `${apiOrigin}/api/:path*`,
       },
     ];
   },

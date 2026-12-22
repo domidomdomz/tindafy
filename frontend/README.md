@@ -9,4 +9,4 @@ npm test
 npm run build
 ```
 
-In development, `/api/*` rewrites to `http://localhost:5080`. Production deploys use `vercel.json`, which currently points `/api/*` at the placeholder host `https://tindafy-api.example.com`.
+In development, `/api/*` rewrites to `http://localhost:5080`. In production, set `TINDAFY_API_ORIGIN` (e.g. your Koyeb URL, no trailing slash) so `next.config.ts` rewrites `/api/*` to that origin for first-party cookies. See [`docs/DEPLOY.md`](../docs/DEPLOY.md).

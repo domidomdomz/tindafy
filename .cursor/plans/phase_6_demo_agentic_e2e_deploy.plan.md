@@ -16,7 +16,7 @@ todos:
     status: completed
   - id: phase6-deploy-qa
     content: "Task 6.5: Free-tier deploy, docs/QA-CHECKLIST.md, is-agentic.com scan, cold-start banner"
-    status: pending
+    status: completed
 isProject: false
 ---
 

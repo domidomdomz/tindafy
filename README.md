@@ -185,6 +185,16 @@ npm --prefix frontend run test:e2e
 
 Projects cover mobile `390×844` and desktop `1280×800`. The suite starts Next.js itself unless `PLAYWRIGHT_SKIP_WEBSERVER=1` (when `:3000` is already running).
 
+### Agentic smoke (local)
+
+With the frontend on `:3000`:
+
+```powershell
+powershell -File scripts/verify-agentic.ps1
+```
+
+After Vercel is live, record a public score with `npx is-agentic <host> --json` (see [`docs/DEPLOY.md`](docs/DEPLOY.md)).
+
 ### API container
 
 ```powershell
@@ -193,9 +203,16 @@ docker build -f backend/Dockerfile -t tindafy-api .
 
 The image listens on `8080`, runs EF migrations when `Database__MigrateOnStartup=true` (default in the image), and seeds the demo org when `Demo__SeedOnStartup=true`. Point `ConnectionStrings__DefaultConnection` and `Cors__AllowedOrigins__0` at your Neon DB and Vercel origin.
 
+## Free-tier production deploy
+
+Step-by-step Neon → Koyeb → Vercel → R2/Resend, cold-start expectations, and `is-agentic.com` scan: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+Set `TINDAFY_API_ORIGIN` on Vercel (API origin, no trailing slash) and `NEXT_PUBLIC_SITE_URL` to the public site URL. The workspace shows a non-blocking **Waking demo server…** banner when `/api` calls exceed ~2.5s.
+
 ## Docs for agents & contributors
 
 - [`AGENTS.md`](AGENTS.md) — stack, vertical-slice rules, money/tenant/branch constraints
 - [`docs/SPEC.md`](docs/SPEC.md) — product & technical specification
 - [`docs/PLAN.md`](docs/PLAN.md) — phased implementation plan
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — free-tier hosting runbook
 - [`docs/QA-CHECKLIST.md`](docs/QA-CHECKLIST.md) — QA checklist

@@ -16,6 +16,7 @@ export function apiRequest(
   init: { method: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown },
 ): Promise<Response> {
   const hasBody = Object.prototype.hasOwnProperty.call(init, "body");
+  // Cold-start tracking is applied via window.fetch in ColdStartBannerHost.
   return (fetchImpl ?? fetch)(path, {
     method: init.method,
     credentials: "include",

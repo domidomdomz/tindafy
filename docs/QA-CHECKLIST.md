@@ -2,6 +2,8 @@
 
 Use before marking a phase or free-tier deploy complete. Tick only with evidence.
 
+Deploy runbook: [`docs/DEPLOY.md`](DEPLOY.md).
+
 ## Multi-tenant & branches
 - [ ] Org A cannot read/write Org B data (expect 404)
 - [ ] User cannot select unassigned branch
@@ -31,19 +33,39 @@ Use before marking a phase or free-tier deploy complete. Tick only with evidence
 
 ## Mobile UX (390px)
 - [ ] Bottom nav usable one-handed
-- [ ] Cold-start banner appears on slow first API calls
+- [x] Cold-start banner appears on slow first API calls — unit: `frontend/src/lib/api/cold-start.test.ts` (2500ms); E2E `mobile-390` `e2e/cold-start.spec.ts` passed 2026-12-22; UI: `data-testid="cold-start-banner"`
 - [ ] Demo login works on a physical phone
 
 ## Agentic / public
-- [ ] Public pages render meaningful HTML without login
-- [ ] `Accept: text/markdown` on public routes
-- [ ] Real HTTP 404 on unknown public paths
-- [ ] `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json` present
+- [x] Public pages render meaningful HTML without login — Playwright `e2e/public.spec.ts`
+- [x] `Accept: text/markdown` on public routes — Playwright `e2e/public.spec.ts`
+- [x] Real HTTP 404 on unknown public paths — Playwright `e2e/public.spec.ts`
+- [x] `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json` present — Playwright `e2e/public.spec.ts`
 - [ ] `is-agentic.com` scan recorded (score + date)
 
+### is-agentic.com evidence log
+
+Local essentials (no public score):
+
+```powershell
+powershell -File scripts/verify-agentic.ps1
+# or: powershell -File scripts/verify-agentic.ps1 -BaseUrl https://your-app.vercel.app
+```
+
+Public score (after Vercel is live — see [`DEPLOY.md`](DEPLOY.md) §6):
+
+```bash
+npx is-agentic <public-host> --json
+```
+
+| Date (UTC) | Host | Score | Report URL | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-12-22 | local `:3000` via `scripts/verify-agentic.ps1` | n/a (local) | — | Essentials OK. Ephemeral Cloudflare quick-tunnel scan returned `scan_failed` (scanner blocked by tunnel CDN). Re-run CLI on the Vercel URL and paste score + `report_url` here. |
+
 ## Deploy
-- [ ] Neon migrations applied
-- [ ] Vercel `/api` proxy to API origin
-- [ ] R2 + Resend configured (demo uses outbox)
-- [ ] Health/ready endpoints green
-- [ ] README documents free-tier cold starts vs live POS expectations
+- [ ] Neon migrations applied — [`DEPLOY.md`](DEPLOY.md) §1
+- [ ] Vercel `/api` proxy to API origin — set `TINDAFY_API_ORIGIN` on Vercel; rewrite lives in `frontend/next.config.ts` ([`DEPLOY.md`](DEPLOY.md) §3)
+- [ ] R2 + Resend configured (demo uses outbox) — env names in `.env.example` + [`DEPLOY.md`](DEPLOY.md) §§2–4; demo orgs remain on Demo Outbox
+- [ ] Health/ready endpoints green on hosted API
+- [x] README documents free-tier cold starts vs live POS expectations — root `README.md` + [`DEPLOY.md`](DEPLOY.md) §5
+- [x] Free-tier runbook + Koyeb reference present — [`DEPLOY.md`](DEPLOY.md), `backend/koyeb.yaml`, `backend/Dockerfile`

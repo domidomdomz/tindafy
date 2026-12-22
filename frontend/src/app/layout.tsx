@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
+import { ColdStartBannerHost } from "@/components/shell/ColdStartBanner";
 import { siteUrl } from "@/lib/public/seo";
 import "./globals.css";
 
@@ -40,7 +41,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} h-full`}>
-      <body className="min-h-full bg-paper font-sans text-ink antialiased">{children}</body>
+      <body className="min-h-full bg-paper font-sans text-ink antialiased">
+        <ColdStartBannerHost>{children}</ColdStartBannerHost>
+      </body>
     </html>
   );
 }
