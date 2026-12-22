@@ -13,6 +13,8 @@ public class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
         b.Property(x => x.CurrencyCode).IsRequired().HasMaxLength(3).HasDefaultValue("PHP");
         b.Property(x => x.TaxLabel).IsRequired().HasMaxLength(20);
         b.Property(x => x.TaxPercent).HasPrecision(5, 2);
+        b.Property(x => x.LoyaltyPointsPerCurrencyUnit).HasPrecision(19, 4);
+        b.Property(x => x.LoyaltyCurrencyPerPoint).HasPrecision(19, 4);
         b.Property(x => x.AccentColorHex).IsRequired().HasMaxLength(9);
         b.Property(x => x.Address).HasMaxLength(500);
         b.Property(x => x.TaxId).HasMaxLength(50);
@@ -76,6 +78,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(x => x.Name).IsRequired().HasMaxLength(200);
         b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
         b.Property(x => x.Barcode).HasMaxLength(64);
+        b.Property(x => x.Category).HasMaxLength(100);
+        b.Property(x => x.UnitOfMeasure).HasMaxLength(32);
+        b.Property(x => x.MinimumStock).HasPrecision(14, 3);
+        b.Property(x => x.Notes).HasMaxLength(500);
         b.Property(x => x.Price).HasPrecision(19, 4);
         b.Property(x => x.Cost).HasPrecision(19, 4);
         b.HasIndex(x => new { x.OrganizationId, x.Sku }).IsUnique();
@@ -236,6 +242,37 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.HasIndex(x => new { x.OrganizationId, x.Name });
         b.HasIndex(x => new { x.OrganizationId, x.Phone });
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class LoyaltyAccountConfiguration : IEntityTypeConfiguration<LoyaltyAccount>
+{
+    public void Configure(EntityTypeBuilder<LoyaltyAccount> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Balance).HasPrecision(19, 4);
+        b.HasIndex(x => new { x.OrganizationId, x.CustomerId }).IsUnique();
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class LoyaltyLedgerEntryConfiguration : IEntityTypeConfiguration<LoyaltyLedgerEntry>
+{
+    public void Configure(EntityTypeBuilder<LoyaltyLedgerEntry> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.EntryType).IsRequired().HasMaxLength(32);
+        b.Property(x => x.Points).HasPrecision(19, 4);
+        b.Property(x => x.BalanceAfter).HasPrecision(19, 4);
+        b.Property(x => x.Note).HasMaxLength(500);
+        b.HasIndex(x => new { x.OrganizationId, x.CustomerId, x.CreatedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.SaleId });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<LoyaltyAccount>().WithMany().HasForeignKey(x => x.LoyaltyAccountId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Sale>().WithMany().HasForeignKey(x => x.SaleId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

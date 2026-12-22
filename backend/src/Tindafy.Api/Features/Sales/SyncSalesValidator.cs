@@ -24,5 +24,6 @@ public sealed class SyncSaleValidator : AbstractValidator<SyncSaleRequest>
             .WithMessage("At least one payment is required.");
         RuleForEach(x => x.Lines!).SetValidator(new CompleteSaleLineValidator());
         RuleForEach(x => x.Payments!).SetValidator(new CompleteSalePaymentValidator());
+        RuleFor(x => x.LoyaltyPointsToRedeem).GreaterThan(0m).When(x => x.LoyaltyPointsToRedeem is not null);
     }
 }

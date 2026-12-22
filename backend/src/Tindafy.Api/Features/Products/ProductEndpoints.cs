@@ -42,7 +42,8 @@ public static class ProductEndpoints
 
         var items = await query.OrderBy(p => p.Name)
             .Select(p => new ProductSummaryResponse(
-                p.Id, p.Name, p.Sku, p.Barcode, p.Price, p.TrackStock, p.TrackExpiry, p.IsActive))
+                p.Id, p.Name, p.Sku, p.Barcode, p.Price, p.TrackStock, p.TrackExpiry, p.IsActive,
+                p.Category, p.UnitOfMeasure, p.MinimumStock))
             .ToListAsync(ct);
         return Results.Ok(items);
     }
@@ -78,6 +79,10 @@ public static class ProductEndpoints
             Name = request.Name.Trim(),
             Sku = sku,
             Barcode = barcode,
+            Category = NormalizeOptional(request.Category),
+            UnitOfMeasure = NormalizeOptional(request.UnitOfMeasure),
+            MinimumStock = request.MinimumStock,
+            Notes = NormalizeOptional(request.Notes),
             Price = request.Price,
             Cost = request.Cost,
             TrackStock = request.TrackStock,
@@ -120,6 +125,10 @@ public static class ProductEndpoints
         product.Name = request.Name.Trim();
         product.Sku = sku;
         product.Barcode = barcode;
+        product.Category = NormalizeOptional(request.Category);
+        product.UnitOfMeasure = NormalizeOptional(request.UnitOfMeasure);
+        product.MinimumStock = request.MinimumStock;
+        product.Notes = NormalizeOptional(request.Notes);
         product.Price = request.Price;
         product.Cost = request.Cost;
         product.TrackStock = request.TrackStock;
@@ -265,6 +274,9 @@ public static class ProductEndpoints
         return barcode.Trim();
     }
 
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
@@ -280,7 +292,11 @@ public static class ProductEndpoints
             p.TrackExpiry,
             p.IsTaxable,
             p.IsActive,
-            p.Variants.OrderBy(v => v.Name).Select(ToVariantResponse).ToList());
+            p.Variants.OrderBy(v => v.Name).Select(ToVariantResponse).ToList(),
+            p.Category,
+            p.UnitOfMeasure,
+            p.MinimumStock,
+            p.Notes);
 
     private static ProductVariantResponse ToVariantResponse(ProductVariant v) =>
         new(v.Id, v.Name, v.Sku, v.Barcode, v.Price, v.Cost, v.IsActive);

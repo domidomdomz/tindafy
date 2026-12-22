@@ -13,7 +13,8 @@ public sealed record CompleteSalePaymentRequest(
 public sealed record CompleteSaleRequest(
     IReadOnlyList<CompleteSaleLineRequest>? Lines = null,
     IReadOnlyList<CompleteSalePaymentRequest>? Payments = null,
-    Guid? CustomerId = null);
+    Guid? CustomerId = null,
+    decimal? LoyaltyPointsToRedeem = null);
 
 /// <summary>
 /// One offline-queued sale to sync. <see cref="SaleId"/> is the client idempotency key.
@@ -23,7 +24,8 @@ public sealed record SyncSaleRequest(
     DateTimeOffset CompletedAt,
     IReadOnlyList<CompleteSaleLineRequest>? Lines = null,
     IReadOnlyList<CompleteSalePaymentRequest>? Payments = null,
-    Guid? CustomerId = null);
+    Guid? CustomerId = null,
+    decimal? LoyaltyPointsToRedeem = null);
 
 public sealed record SyncSalesRequest(
     IReadOnlyList<SyncSaleRequest>? Sales = null);

@@ -8,7 +8,10 @@ public sealed record ProductSummaryResponse(
     decimal Price,
     bool TrackStock,
     bool TrackExpiry,
-    bool IsActive);
+    bool IsActive,
+    string? Category = null,
+    string? UnitOfMeasure = null,
+    decimal? MinimumStock = null);
 
 public sealed record ProductVariantResponse(
     Guid Id,
@@ -30,7 +33,11 @@ public sealed record ProductResponse(
     bool TrackExpiry,
     bool IsTaxable,
     bool IsActive,
-    IReadOnlyList<ProductVariantResponse> Variants);
+    IReadOnlyList<ProductVariantResponse> Variants,
+    string? Category = null,
+    string? UnitOfMeasure = null,
+    decimal? MinimumStock = null,
+    string? Notes = null);
 
 public sealed record CreateProductRequest(
     string Name,
@@ -41,7 +48,11 @@ public sealed record CreateProductRequest(
     bool TrackStock = true,
     bool TrackExpiry = false,
     bool IsTaxable = true,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? Category = null,
+    string? UnitOfMeasure = null,
+    decimal? MinimumStock = null,
+    string? Notes = null);
 
 public sealed record UpdateProductRequest(
     string Name,
@@ -52,7 +63,11 @@ public sealed record UpdateProductRequest(
     bool TrackStock = true,
     bool TrackExpiry = false,
     bool IsTaxable = true,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? Category = null,
+    string? UnitOfMeasure = null,
+    decimal? MinimumStock = null,
+    string? Notes = null);
 
 public sealed record CreateProductVariantRequest(
     string Name,

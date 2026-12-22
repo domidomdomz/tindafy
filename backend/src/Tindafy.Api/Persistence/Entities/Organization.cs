@@ -13,6 +13,10 @@ public class Organization
     public int LowStockDefaultThreshold { get; set; } = 5;
     public int ExpiryWarnWithinDays { get; set; } = 30;
     public bool LoyaltyEnabled { get; set; }
+    /// <summary>Points earned per 1 unit of currency on sale grand total (floor).</summary>
+    public decimal LoyaltyPointsPerCurrencyUnit { get; set; } = 1m;
+    /// <summary>Currency value of 1 redeemed point.</summary>
+    public decimal LoyaltyCurrencyPerPoint { get; set; } = 0.01m;
     public bool AllowCashierSameDayVoid { get; set; }
     public string PurchaseOrderPrefix { get; set; } = "PO-";
     public bool UpdateProductCostOnReceive { get; set; } = true;

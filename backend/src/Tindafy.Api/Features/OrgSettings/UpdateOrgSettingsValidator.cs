@@ -20,6 +20,8 @@ public sealed partial class UpdateOrgSettingsValidator : AbstractValidator<Updat
         RuleFor(x => x.ReceiptFooter).MaximumLength(500);
         RuleFor(x => x.LowStockDefaultThreshold).GreaterThanOrEqualTo(0).When(x => x.LowStockDefaultThreshold is not null);
         RuleFor(x => x.ExpiryWarnWithinDays).GreaterThanOrEqualTo(0).When(x => x.ExpiryWarnWithinDays is not null);
+        RuleFor(x => x.LoyaltyPointsPerCurrencyUnit).GreaterThan(0).When(x => x.LoyaltyPointsPerCurrencyUnit is not null);
+        RuleFor(x => x.LoyaltyCurrencyPerPoint).GreaterThan(0).When(x => x.LoyaltyCurrencyPerPoint is not null);
     }
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]

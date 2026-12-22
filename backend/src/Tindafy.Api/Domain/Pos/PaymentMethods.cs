@@ -10,6 +10,7 @@ public static class PaymentMethods
     public const string Card = "Card";
     public const string BankTransfer = "BankTransfer";
     public const string Other = "Other";
+    public const string Loyalty = "Loyalty";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -18,6 +19,7 @@ public static class PaymentMethods
         Card,
         BankTransfer,
         Other,
+        Loyalty,
     };
 
     public static bool IsKnown(string method) => All.Contains(method);

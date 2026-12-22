@@ -24,6 +24,7 @@ export type CompleteSalePaymentInput = {
 
 export type CompleteSaleInput = {
   customerId?: string | null;
+  loyaltyPointsToRedeem?: number | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
 };

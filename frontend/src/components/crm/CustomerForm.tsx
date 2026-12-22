@@ -16,6 +16,7 @@ import { useWorkspace } from "@/components/shell/workspace";
 import { ApiProblemError, errorMessage, type ProblemDetails } from "@/lib/api/problem";
 import { fieldError } from "@/lib/auth/client";
 import { hasCrmAccess } from "@/lib/crm/access";
+import { CustomerLoyaltyPanel } from "@/components/crm/CustomerLoyaltyPanel";
 import {
   createCustomer,
   deleteCustomer,
@@ -26,6 +27,7 @@ import {
   type CustomerSaleSummary,
   type CustomerWrite,
 } from "@/lib/crm/customers";
+import { loadOrgSettings } from "@/lib/org/client";
 import { formatMoney } from "@/lib/money";
 
 type FormState = {
@@ -64,11 +66,30 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
   const canMutate = hasCrmAccess(session.role);
   const [form, setForm] = useState<FormState>(emptyForm());
   const [sales, setSales] = useState<CustomerSaleSummary[]>([]);
+  const [loyaltyEnabled, setLoyaltyEnabled] = useState(false);
+  const [currencyCode, setCurrencyCode] = useState("PHP");
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadOrgSettings()
+      .then((settings) => {
+        if (!cancelled) {
+          setLoyaltyEnabled(settings.loyaltyEnabled);
+          setCurrencyCode(settings.currencyCode);
+        }
+      })
+      .catch(() => {
+        /* settings optional for customer form */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!customerId) return;
@@ -213,6 +234,14 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
         )}
       </form>
 
+      {customerId && loyaltyEnabled ? (
+        <CustomerLoyaltyPanel
+          customerId={customerId}
+          canMutate={canMutate}
+          currencyCode={currencyCode}
+        />
+      ) : null}
+
       {customerId ? (
         <div className="mt-8">
           <h3 className="text-sm font-semibold">Sale history</h3>
@@ -226,7 +255,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                     <p className="font-medium">{sale.status}</p>
                     <p className="text-xs text-muted">{new Date(sale.completedAt).toLocaleString()}</p>
                   </div>
-                  <p className="font-mono text-money">{formatMoney(sale.grandTotal, "PHP")}</p>
+                  <p className="font-mono text-money">{formatMoney(sale.grandTotal, currencyCode)}</p>
                 </li>
               ))}
             </ul>

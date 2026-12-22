@@ -4,6 +4,7 @@ using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Time;
 using Tindafy.Api.Domain.Pos;
 using Tindafy.Api.Features.Inventory;
+using Tindafy.Api.Features.Loyalty;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -21,6 +22,7 @@ internal static class SaleCompleter
         Guid saleId,
         DateTimeOffset completedAt,
         Guid? customerId,
+        decimal? loyaltyPointsToRedeem,
         IReadOnlyList<CompleteSaleLineRequest> lines,
         IReadOnlyList<CompleteSalePaymentRequest> payments,
         string auditAction,
@@ -117,14 +119,63 @@ internal static class SaleCompleter
             return Result<Sale>.Failure(totalsResult.Error!);
 
         var totals = totalsResult.Value!;
+        var now = clock.UtcNow;
+
+        var hasLoyaltyPayment = payments.Any(p =>
+            string.Equals(p.Method.Trim(), PaymentMethods.Loyalty, StringComparison.Ordinal));
+        var redeemPoints = loyaltyPointsToRedeem is { } pts && pts > 0m ? pts : (decimal?)null;
+
+        if (hasLoyaltyPayment != redeemPoints is not null)
+        {
+            return Result<Sale>.Failure(
+                DomainError.Unprocessable(
+                    "loyalty.payment_mismatch",
+                    "Loyalty payment and loyaltyPointsToRedeem must be used together."));
+        }
+
+        if (redeemPoints is { } pointsToRedeem)
+        {
+            if (customerId is null)
+            {
+                return Result<Sale>.Failure(
+                    DomainError.Unprocessable(
+                        "loyalty.customer_required",
+                        "A customer is required to redeem loyalty points."));
+            }
+
+            var redeemResult = await LoyaltyLedger.RedeemAsync(
+                db,
+                org,
+                customerId.Value,
+                pointsToRedeem,
+                saleId,
+                note: null,
+                actorUserId: cashierUserId,
+                now,
+                ct);
+            if (!redeemResult.IsSuccess)
+                return Result<Sale>.Failure(redeemResult.Error!);
+
+            var expectedLoyaltyAmount = redeemResult.Value!.CurrencyValue;
+            var loyaltyPayments = payments
+                .Where(p => string.Equals(p.Method.Trim(), PaymentMethods.Loyalty, StringComparison.Ordinal))
+                .ToList();
+            if (loyaltyPayments.Count != 1
+                || MoneyRounding.ToDisplay(loyaltyPayments[0].Amount) != expectedLoyaltyAmount)
+            {
+                return Result<Sale>.Failure(
+                    DomainError.Unprocessable(
+                        "loyalty.payment_mismatch",
+                        "Loyalty payment must match the redeemed points currency value."));
+            }
+        }
+
         var paymentInputs = payments
             .Select(p => new PaymentInput(p.Method.Trim(), p.Amount))
             .ToList();
         var paymentResult = PaymentValidation.Validate(paymentInputs, totals.GrandTotal);
         if (!paymentResult.IsSuccess)
             return Result<Sale>.Failure(paymentResult.Error!);
-
-        var now = clock.UtcNow;
         var sale = new Sale
         {
             Id = saleId,
@@ -192,6 +243,26 @@ internal static class SaleCompleter
                 Amount = MoneyRounding.ToDisplay(payment.Amount),
             });
             await paymentProvider.RecordManualAsync(sale.Id, payment.Method, payment.Amount, ct);
+        }
+
+        if (org.LoyaltyEnabled && customerId is { } earnCustomerId)
+        {
+            var earnPoints = LoyaltyMath.EarnPoints(sale.GrandTotal, org.LoyaltyPointsPerCurrencyUnit);
+            if (earnPoints > 0m)
+            {
+                var earnResult = await LoyaltyLedger.EarnAsync(
+                    db,
+                    org,
+                    earnCustomerId,
+                    earnPoints,
+                    sale.Id,
+                    note: null,
+                    actorUserId: cashierUserId,
+                    now,
+                    ct);
+                if (!earnResult.IsSuccess)
+                    return Result<Sale>.Failure(earnResult.Error!);
+            }
         }
 
         db.AuditEntries.Add(new AuditEntry

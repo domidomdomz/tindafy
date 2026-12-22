@@ -14,6 +14,8 @@ const settings = {
   lowStockDefaultThreshold: 5,
   expiryWarnWithinDays: 30,
   loyaltyEnabled: true,
+  loyaltyPointsPerCurrencyUnit: 1,
+  loyaltyCurrencyPerPoint: 0.01,
   allowCashierSameDayVoid: false,
   isDemo: false,
 };

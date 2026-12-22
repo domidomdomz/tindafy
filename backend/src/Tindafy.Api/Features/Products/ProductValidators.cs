@@ -9,6 +9,10 @@ public sealed class CreateProductValidator : AbstractValidator<CreateProductRequ
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Sku).NotEmpty().MaximumLength(64);
         RuleFor(x => x.Barcode).MaximumLength(64).When(x => x.Barcode is not null);
+        RuleFor(x => x.Category).MaximumLength(100).When(x => x.Category is not null);
+        RuleFor(x => x.UnitOfMeasure).MaximumLength(32).When(x => x.UnitOfMeasure is not null);
+        RuleFor(x => x.MinimumStock).GreaterThanOrEqualTo(0m).When(x => x.MinimumStock.HasValue);
+        RuleFor(x => x.Notes).MaximumLength(500).When(x => x.Notes is not null);
         RuleFor(x => x.Price).GreaterThanOrEqualTo(0m);
         RuleFor(x => x.Cost).GreaterThanOrEqualTo(0m);
         RuleFor(x => x)
@@ -25,6 +29,10 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductRequ
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Sku).NotEmpty().MaximumLength(64);
         RuleFor(x => x.Barcode).MaximumLength(64).When(x => x.Barcode is not null);
+        RuleFor(x => x.Category).MaximumLength(100).When(x => x.Category is not null);
+        RuleFor(x => x.UnitOfMeasure).MaximumLength(32).When(x => x.UnitOfMeasure is not null);
+        RuleFor(x => x.MinimumStock).GreaterThanOrEqualTo(0m).When(x => x.MinimumStock.HasValue);
+        RuleFor(x => x.Notes).MaximumLength(500).When(x => x.Notes is not null);
         RuleFor(x => x.Price).GreaterThanOrEqualTo(0m);
         RuleFor(x => x.Cost).GreaterThanOrEqualTo(0m);
         RuleFor(x => x)

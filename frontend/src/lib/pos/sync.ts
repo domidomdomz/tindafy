@@ -19,6 +19,7 @@ export type SyncSaleInput = {
   saleId: string;
   completedAt: string;
   customerId?: string | null;
+  loyaltyPointsToRedeem?: number | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
 };
@@ -115,6 +116,7 @@ export function toSyncSaleInput(sale: {
   saleId: string;
   completedAt: string;
   customerId?: string | null;
+  loyaltyPointsToRedeem?: number | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
 }): SyncSaleInput {
@@ -122,6 +124,7 @@ export function toSyncSaleInput(sale: {
     saleId: sale.saleId,
     completedAt: sale.completedAt,
     customerId: sale.customerId ?? null,
+    loyaltyPointsToRedeem: sale.loyaltyPointsToRedeem ?? null,
     lines: sale.lines,
     payments: sale.payments,
   };

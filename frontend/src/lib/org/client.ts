@@ -14,6 +14,8 @@ export type OrgSettings = {
   lowStockDefaultThreshold: number;
   expiryWarnWithinDays: number;
   loyaltyEnabled: boolean;
+  loyaltyPointsPerCurrencyUnit: number;
+  loyaltyCurrencyPerPoint: number;
   allowCashierSameDayVoid: boolean;
   isDemo: boolean;
 };
@@ -31,6 +33,8 @@ export type OrgSettingsUpdate = {
   lowStockDefaultThreshold?: number | null;
   expiryWarnWithinDays?: number | null;
   loyaltyEnabled?: boolean | null;
+  loyaltyPointsPerCurrencyUnit?: number | null;
+  loyaltyCurrencyPerPoint?: number | null;
   allowCashierSameDayVoid?: boolean | null;
 };
 
@@ -75,6 +79,10 @@ export function parseOrgSettings(value: unknown): OrgSettings | null {
     typeof value.expiryWarnWithinDays !== "number" ||
     !Number.isInteger(value.expiryWarnWithinDays) ||
     typeof value.loyaltyEnabled !== "boolean" ||
+    typeof value.loyaltyPointsPerCurrencyUnit !== "number" ||
+    !Number.isFinite(value.loyaltyPointsPerCurrencyUnit) ||
+    typeof value.loyaltyCurrencyPerPoint !== "number" ||
+    !Number.isFinite(value.loyaltyCurrencyPerPoint) ||
     typeof value.allowCashierSameDayVoid !== "boolean" ||
     typeof value.isDemo !== "boolean"
   ) {
@@ -94,6 +102,8 @@ export function parseOrgSettings(value: unknown): OrgSettings | null {
     lowStockDefaultThreshold: value.lowStockDefaultThreshold,
     expiryWarnWithinDays: value.expiryWarnWithinDays,
     loyaltyEnabled: value.loyaltyEnabled,
+    loyaltyPointsPerCurrencyUnit: value.loyaltyPointsPerCurrencyUnit,
+    loyaltyCurrencyPerPoint: value.loyaltyCurrencyPerPoint,
     allowCashierSameDayVoid: value.allowCashierSameDayVoid,
     isDemo: value.isDemo,
   };

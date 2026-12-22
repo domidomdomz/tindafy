@@ -21,6 +21,8 @@ type FormState = {
   lowStockDefaultThreshold: string;
   expiryWarnWithinDays: string;
   loyaltyEnabled: boolean;
+  loyaltyPointsPerCurrencyUnit: string;
+  loyaltyCurrencyPerPoint: string;
   allowCashierSameDayVoid: boolean;
   isDemo: boolean;
 };
@@ -39,6 +41,8 @@ function toForm(settings: OrgSettings): FormState {
     lowStockDefaultThreshold: String(settings.lowStockDefaultThreshold),
     expiryWarnWithinDays: String(settings.expiryWarnWithinDays),
     loyaltyEnabled: settings.loyaltyEnabled,
+    loyaltyPointsPerCurrencyUnit: String(settings.loyaltyPointsPerCurrencyUnit),
+    loyaltyCurrencyPerPoint: String(settings.loyaltyCurrencyPerPoint),
     allowCashierSameDayVoid: settings.allowCashierSameDayVoid,
     isDemo: settings.isDemo,
   };
@@ -105,6 +109,8 @@ export function OrgSettingsForm() {
     const taxPercent = Number(form.taxPercent);
     const lowStock = Number(form.lowStockDefaultThreshold);
     const expiryDays = Number(form.expiryWarnWithinDays);
+    const earnRate = Number(form.loyaltyPointsPerCurrencyUnit);
+    const redeemRate = Number(form.loyaltyCurrencyPerPoint);
     if (!/^#[0-9A-Fa-f]{6}$/.test(form.accentColorHex)) {
       setProblem({
         title: "Check the accent color",
@@ -139,6 +145,22 @@ export function OrgSettingsForm() {
       });
       return;
     }
+    if (
+      form.loyaltyPointsPerCurrencyUnit.trim() === "" ||
+      !Number.isFinite(earnRate) ||
+      earnRate <= 0 ||
+      form.loyaltyCurrencyPerPoint.trim() === "" ||
+      !Number.isFinite(redeemRate) ||
+      redeemRate <= 0
+    ) {
+      setProblem({
+        title: "Check loyalty rates",
+        status: 400,
+        detail: "Loyalty earn and redeem rates must be numbers greater than zero.",
+        code: "validation_error",
+      });
+      return;
+    }
 
     setPending(true);
     setProblem(null);
@@ -156,6 +178,8 @@ export function OrgSettingsForm() {
         lowStockDefaultThreshold: lowStock,
         expiryWarnWithinDays: expiryDays,
         loyaltyEnabled: form.loyaltyEnabled,
+        loyaltyPointsPerCurrencyUnit: earnRate,
+        loyaltyCurrencyPerPoint: redeemRate,
         allowCashierSameDayVoid: form.allowCashierSameDayVoid,
       });
       setForm(toForm(savedSettings));
@@ -338,6 +362,36 @@ export function OrgSettingsForm() {
           />
           <span>Loyalty is enabled for this shop</span>
         </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            id="loyaltyPointsPerCurrencyUnit"
+            label="Points earned per currency unit"
+            error={fieldError(problem, "loyaltyPointsPerCurrencyUnit")}
+          >
+            <input
+              id="loyaltyPointsPerCurrencyUnit"
+              className={controlClass}
+              inputMode="decimal"
+              disabled={!canEdit}
+              value={form.loyaltyPointsPerCurrencyUnit}
+              onChange={(event) => update("loyaltyPointsPerCurrencyUnit", event.target.value)}
+            />
+          </Field>
+          <Field
+            id="loyaltyCurrencyPerPoint"
+            label="Currency value per redeemed point"
+            error={fieldError(problem, "loyaltyCurrencyPerPoint")}
+          >
+            <input
+              id="loyaltyCurrencyPerPoint"
+              className={controlClass}
+              inputMode="decimal"
+              disabled={!canEdit}
+              value={form.loyaltyCurrencyPerPoint}
+              onChange={(event) => update("loyaltyCurrencyPerPoint", event.target.value)}
+            />
+          </Field>
+        </div>
         <label className="flex items-start gap-3 text-sm">
           <input
             type="checkbox"

@@ -8,6 +8,7 @@ using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
 using Tindafy.Api.Domain.Pos;
 using Tindafy.Api.Features.Inventory;
+using Tindafy.Api.Features.Loyalty;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -59,6 +60,7 @@ public static class SaleEndpoints
             Guid.NewGuid(),
             completedAt,
             request.CustomerId,
+            request.LoyaltyPointsToRedeem,
             request.Lines!,
             request.Payments!,
             "sale.complete",
@@ -159,6 +161,7 @@ public static class SaleEndpoints
                     item.SaleId,
                     item.CompletedAt,
                     item.CustomerId,
+                    item.LoyaltyPointsToRedeem,
                     item.Lines!,
                     item.Payments!,
                     "sale.sync",
@@ -443,6 +446,8 @@ public static class SaleEndpoints
         sale.VoidedAt = now;
         sale.VoidedByUserId = userId;
         sale.UpdatedAt = now;
+
+        await LoyaltyLedger.ReverseSaleEntriesAsync(db, sale.Id, userId, now, ct);
 
         db.AuditEntries.Add(new AuditEntry
         {

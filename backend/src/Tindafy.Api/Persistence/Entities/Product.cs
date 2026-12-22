@@ -9,6 +9,10 @@ public class Product : ITenantOwned
     public string Name { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
     public string? Barcode { get; set; }
+    public string? Category { get; set; }
+    public string? UnitOfMeasure { get; set; }
+    public decimal? MinimumStock { get; set; }
+    public string? Notes { get; set; }
     public decimal Price { get; set; }
     public decimal Cost { get; set; }
     public bool TrackStock { get; set; } = true;

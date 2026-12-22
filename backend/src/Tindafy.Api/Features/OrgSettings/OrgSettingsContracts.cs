@@ -13,6 +13,8 @@ public sealed record OrgSettingsResponse(
     int LowStockDefaultThreshold,
     int ExpiryWarnWithinDays,
     bool LoyaltyEnabled,
+    decimal LoyaltyPointsPerCurrencyUnit,
+    decimal LoyaltyCurrencyPerPoint,
     bool AllowCashierSameDayVoid,
     bool UpdateProductCostOnReceive,
     bool IsDemo);
@@ -31,6 +33,8 @@ public sealed record UpdateOrgSettingsRequest(
     int? LowStockDefaultThreshold = null,
     int? ExpiryWarnWithinDays = null,
     bool? LoyaltyEnabled = null,
+    decimal? LoyaltyPointsPerCurrencyUnit = null,
+    decimal? LoyaltyCurrencyPerPoint = null,
     bool? AllowCashierSameDayVoid = null,
     bool? UpdateProductCostOnReceive = null);
 
