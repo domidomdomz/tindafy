@@ -21,6 +21,7 @@ using Tindafy.Api.Features.Inventory;
 using Tindafy.Api.Features.Pos;
 using Tindafy.Api.Features.Products;
 using Tindafy.Api.Features.Purchasing;
+using Tindafy.Api.Features.Reports;
 using Tindafy.Api.Features.Sales;
 using Tindafy.Api.Features.Suppliers;
 using Tindafy.Api.Persistence;
@@ -173,6 +174,7 @@ app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();
 app.MapSaleEndpoints();
 app.MapPosSnapshotEndpoints();
+app.MapReportEndpoints();
 
 app.Run();
 

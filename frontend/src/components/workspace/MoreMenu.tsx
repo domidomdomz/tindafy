@@ -5,9 +5,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { errorMessage } from "@/lib/api/problem";
 import { logout } from "@/lib/auth/client";
+import { hasReportsAccess } from "@/lib/reports/access";
+import { useWorkspace } from "@/components/shell/workspace";
 
 export function MoreMenu() {
   const router = useRouter();
+  const { session } = useWorkspace();
+  const canReport = hasReportsAccess(session.role);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -27,9 +31,17 @@ export function MoreMenu() {
     <section className="border border-line bg-panel p-4">
       <h1 className="text-2xl font-semibold tracking-tight">More</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
-        Purchasing, follow-up tasks, and shop setup. Reports arrive in a later phase.
+        Purchasing, follow-up tasks{canReport ? ", reports" : ""}, and shop setup.
       </p>
       <div className="mt-4 flex flex-col gap-3">
+        {canReport ? (
+          <Link
+            href="/app/more/reports"
+            className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
+          >
+            Reports
+          </Link>
+        ) : null}
         <Link
           href="/app/more/tasks"
           className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
