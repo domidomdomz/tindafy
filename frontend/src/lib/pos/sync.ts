@@ -18,6 +18,7 @@ import type { SyncSaleResult } from "./offline-queue";
 export type SyncSaleInput = {
   saleId: string;
   completedAt: string;
+  customerId?: string | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
 };
@@ -113,12 +114,14 @@ export async function syncSales(
 export function toSyncSaleInput(sale: {
   saleId: string;
   completedAt: string;
+  customerId?: string | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
 }): SyncSaleInput {
   return {
     saleId: sale.saleId,
     completedAt: sale.completedAt,
+    customerId: sale.customerId ?? null,
     lines: sale.lines,
     payments: sale.payments,
   };

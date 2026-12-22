@@ -61,6 +61,7 @@ function acceptedSaleBody(saleId: string, completedAt: string, amount: number) {
     id: saleId,
     branchId,
     cashierUserId: "uuuuuuuu-uuuu-4uuu-8uuu-uuuuuuuuuuuu",
+    customerId: null,
     status: "Completed",
     subtotal: amount,
     taxTotal: 0,

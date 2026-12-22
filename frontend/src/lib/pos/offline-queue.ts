@@ -7,6 +7,7 @@ export type QueuedSale = {
   saleId: string;
   branchId: string;
   completedAt: string;
+  customerId: string | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
   status: QueuedSaleStatus;
@@ -33,6 +34,7 @@ export type CreateQueuedSaleInput = {
   saleId: string;
   branchId: string;
   completedAt: string;
+  customerId?: string | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
   status?: QueuedSaleStatus;
@@ -46,6 +48,7 @@ export function createQueuedSale(input: CreateQueuedSaleInput): QueuedSale {
     saleId: input.saleId,
     branchId: input.branchId,
     completedAt: input.completedAt,
+    customerId: input.customerId ?? null,
     lines: input.lines,
     payments: input.payments,
     status: input.status ?? "PendingSync",

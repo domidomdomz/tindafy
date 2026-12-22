@@ -9,6 +9,7 @@ public class Sale : ITenantOwned
     public Guid OrganizationId { get; set; }
     public Guid BranchId { get; set; }
     public Guid CashierUserId { get; set; }
+    public Guid? CustomerId { get; set; }
     public string Status { get; set; } = SaleStatuses.Completed;
     public decimal Subtotal { get; set; }
     public decimal TaxTotal { get; set; }

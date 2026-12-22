@@ -99,6 +99,49 @@ public class SalesTests : IClassFixture<TindafyWebAppFactory>
     }
 
     [Fact]
+    public async Task Complete_sale_links_optional_customer()
+    {
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var customerResponse = await owner.PostAsJsonAsync("/api/customers", new
+        {
+            name = "Linked Customer",
+            phone = "09171112222",
+        });
+        Assert.Equal(HttpStatusCode.Created, customerResponse.StatusCode);
+        var customer = await customerResponse.Content.ReadFromJsonAsync<CustomerLinkBody>();
+        Assert.NotNull(customer);
+
+        var product = await CreateProduct(owner, "SALE-CRM", trackStock: false, trackExpiry: false, price: 25m, isTaxable: false);
+        var response = await owner.PostAsJsonAsync("/api/sales", new
+        {
+            customerId = customer.Id,
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[] { new { method = PaymentMethods.Cash, amount = 25m } },
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var sale = await response.Content.ReadFromJsonAsync<SaleBody>();
+        Assert.NotNull(sale);
+        Assert.Equal(customer.Id, sale.CustomerId);
+
+        var unknown = await owner.PostAsJsonAsync("/api/sales", new
+        {
+            customerId = Guid.NewGuid(),
+            lines = new[]
+            {
+                new { productId = product.Id, productVariantId = (Guid?)null, quantity = 1m, lotId = (Guid?)null },
+            },
+            payments = new[] { new { method = PaymentMethods.Cash, amount = 25m } },
+        });
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task Track_expiry_sale_uses_fefo_and_decrements_lots()
     {
         var (owner, orgId) = await RegisterOwner();
@@ -821,6 +864,7 @@ public class SalesTests : IClassFixture<TindafyWebAppFactory>
         Guid Id,
         Guid BranchId,
         Guid CashierUserId,
+        Guid? CustomerId,
         string Status,
         decimal Subtotal,
         decimal TaxTotal,
@@ -830,6 +874,8 @@ public class SalesTests : IClassFixture<TindafyWebAppFactory>
         DateTimeOffset CompletedAt,
         List<SaleLineBody> Lines,
         List<SalePaymentBody> Payments);
+
+    private sealed record CustomerLinkBody(Guid Id, string Name);
 
     private sealed record OperationalReceiptLineBody(
         int LineNumber,

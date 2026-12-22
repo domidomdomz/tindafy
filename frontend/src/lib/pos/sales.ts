@@ -23,6 +23,7 @@ export type CompleteSalePaymentInput = {
 };
 
 export type CompleteSaleInput = {
+  customerId?: string | null;
   lines: CompleteSaleLineInput[];
   payments: CompleteSalePaymentInput[];
 };
@@ -52,6 +53,7 @@ export type Sale = {
   id: string;
   branchId: string;
   cashierUserId: string;
+  customerId: string | null;
   status: string;
   subtotal: number;
   taxTotal: number;
@@ -149,10 +151,13 @@ export function parseSale(value: unknown): Sale | null {
     return null;
   }
   const completedAt = parseInstant(value.completedAt);
+  const customerId =
+    value.customerId === undefined ? null : isGuidOrNull(value.customerId) ? value.customerId : undefined;
   if (
     !isText(value.id) ||
     !isText(value.branchId) ||
     !isText(value.cashierUserId) ||
+    customerId === undefined ||
     !isText(value.status) ||
     !isFiniteNumber(value.subtotal) ||
     !isFiniteNumber(value.taxTotal) ||
@@ -182,6 +187,7 @@ export function parseSale(value: unknown): Sale | null {
     id: value.id,
     branchId: value.branchId,
     cashierUserId: value.cashierUserId,
+    customerId,
     status: value.status,
     subtotal: value.subtotal,
     taxTotal: value.taxTotal,

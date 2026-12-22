@@ -24,6 +24,7 @@ export type OfflineQueueValue = {
     saleId: string;
     branchId: string;
     completedAt?: string;
+    customerId?: string | null;
     lines: CompleteSaleLineInput[];
     payments: CompleteSalePaymentInput[];
   }) => Promise<QueuedSale>;
@@ -101,6 +102,7 @@ export function OfflineQueueProvider({ children }: { children: React.ReactNode }
         saleId: input.saleId,
         branchId: input.branchId,
         completedAt: input.completedAt ?? new Date().toISOString(),
+        customerId: input.customerId,
         lines: input.lines,
         payments: input.payments,
       });

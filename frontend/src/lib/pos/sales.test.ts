@@ -10,6 +10,7 @@ const sale = {
   id: "s1",
   branchId: "b1",
   cashierUserId: "u1",
+  customerId: null,
   status: "Completed",
   subtotal: 100,
   taxTotal: 12,

@@ -610,6 +610,7 @@ public class SaleSyncTests : IClassFixture<TindafyWebAppFactory>
         Guid Id,
         Guid BranchId,
         Guid CashierUserId,
+        Guid? CustomerId,
         string Status,
         decimal Subtotal,
         decimal TaxTotal,

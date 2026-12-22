@@ -301,6 +301,46 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.ToTable("Branches");
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "Name");
+
+                    b.HasIndex("OrganizationId", "Phone");
+
+                    b.ToTable("Customers");
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.GoodsReceipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -860,6 +900,9 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("GrandTotal")
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)");
@@ -910,11 +953,15 @@ namespace Tindafy.Api.Persistence.Migrations
 
                     b.HasIndex("CashierUserId");
 
+                    b.HasIndex("CustomerId");
+
                     b.HasIndex("OrganizationId", "Status");
 
                     b.HasIndex("OrganizationId", "BranchId", "CompletedAt");
 
                     b.HasIndex("OrganizationId", "CashierUserId", "CompletedAt");
+
+                    b.HasIndex("OrganizationId", "CustomerId", "CompletedAt");
 
                     b.ToTable("Sales");
                 });
@@ -1465,6 +1512,15 @@ namespace Tindafy.Api.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Customer", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.GoodsReceipt", b =>
                 {
                     b.HasOne("Tindafy.Api.Persistence.Entities.Branch", null)
@@ -1659,6 +1715,11 @@ namespace Tindafy.Api.Persistence.Migrations
                         .HasForeignKey("CashierUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
                         .WithMany()

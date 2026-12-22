@@ -225,6 +225,20 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
     }
 }
 
+public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
+{
+    public void Configure(EntityTypeBuilder<Customer> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Phone).HasMaxLength(50);
+        b.Property(x => x.Notes).HasMaxLength(2000);
+        b.HasIndex(x => new { x.OrganizationId, x.Name });
+        b.HasIndex(x => new { x.OrganizationId, x.Phone });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder>
 {
     public void Configure(EntityTypeBuilder<PurchaseOrder> b)
@@ -338,10 +352,12 @@ public class SaleConfiguration : IEntityTypeConfiguration<Sale>
         b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.CompletedAt });
         b.HasIndex(x => new { x.OrganizationId, x.CashierUserId, x.CompletedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.CustomerId, x.CompletedAt });
         b.HasIndex(x => new { x.OrganizationId, x.Status });
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CashierUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.Lines)
             .WithOne()
             .HasForeignKey(x => x.SaleId)

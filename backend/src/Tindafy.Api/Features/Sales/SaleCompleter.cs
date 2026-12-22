@@ -20,11 +20,30 @@ internal static class SaleCompleter
         Guid cashierUserId,
         Guid saleId,
         DateTimeOffset completedAt,
+        Guid? customerId,
         IReadOnlyList<CompleteSaleLineRequest> lines,
         IReadOnlyList<CompleteSalePaymentRequest> payments,
         string auditAction,
         CancellationToken ct)
     {
+        if (customerId is { } linkedCustomerId)
+        {
+            var customer = await db.Customers.FirstOrDefaultAsync(c => c.Id == linkedCustomerId, ct);
+            if (customer is null)
+            {
+                return Result<Sale>.Failure(
+                    DomainError.NotFound("customer.not_found", "Customer was not found."));
+            }
+
+            if (!customer.IsActive)
+            {
+                return Result<Sale>.Failure(
+                    DomainError.Unprocessable(
+                        "customer.inactive",
+                        "Cannot link an inactive customer to a sale."));
+            }
+        }
+
         var productIds = lines.Select(l => l.ProductId).Distinct().ToList();
         var products = await db.Products
             .Where(p => productIds.Contains(p.Id))
@@ -112,6 +131,7 @@ internal static class SaleCompleter
             OrganizationId = organizationId,
             BranchId = branchId,
             CashierUserId = cashierUserId,
+            CustomerId = customerId,
             Status = SaleStatuses.Completed,
             Subtotal = totals.Subtotal,
             TaxTotal = totals.TaxTotal,

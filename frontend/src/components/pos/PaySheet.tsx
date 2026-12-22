@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProblemAlert } from "@/components/auth/ProblemAlert";
 import { buttonClass, controlClass, primaryButtonClass } from "@/components/inventory/ui";
 import { ApiProblemError, errorMessage, type ProblemDetails } from "@/lib/api/problem";
+import { listCustomers, type Customer } from "@/lib/crm/customers";
 import { formatMoney } from "@/lib/money";
 import { newClientSaleId } from "@/lib/pos/offline-runtime";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/pos/payments";
@@ -40,14 +41,33 @@ export function PaySheet({
   onQueued: (input: {
     saleId: string;
     branchId: string;
+    customerId?: string | null;
     lines: CompleteSaleLineInput[];
     payments: { method: string; amount: number }[];
   }) => Promise<void>;
 }) {
   const [method, setMethod] = useState<PaymentMethod>("Cash");
+  const [customerId, setCustomerId] = useState("");
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerError, setCustomerError] = useState<string | null>(null);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    listCustomers()
+      .then((rows) => {
+        if (!cancelled) setCustomers(rows.filter((row) => row.isActive));
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) setCustomerError(errorMessage(caught));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -61,11 +81,18 @@ export function PaySheet({
     setLocalError(null);
 
     const payments = [{ method, amount: grandTotal }];
+    const linkedCustomerId = customerId || null;
 
     if (!online) {
       try {
         const saleId = newClientSaleId();
-        await onQueued({ saleId, branchId, lines, payments });
+        await onQueued({
+          saleId,
+          branchId,
+          customerId: linkedCustomerId,
+          lines,
+          payments,
+        });
       } catch (caught) {
         setLocalError(errorMessage(caught));
         setPending(false);
@@ -75,6 +102,7 @@ export function PaySheet({
 
     try {
       const sale = await completeSale({
+        customerId: linkedCustomerId,
         lines,
         payments,
       });
@@ -122,6 +150,28 @@ export function PaySheet({
             <dd className="font-mono text-money">{formatMoney(grandTotal, currencyCode)}</dd>
           </div>
         </dl>
+
+        <div className="mt-4">
+          <label htmlFor="pay-customer" className="mb-1 block text-sm font-medium">
+            Customer (optional)
+          </label>
+          <select
+            id="pay-customer"
+            className={controlClass}
+            value={customerId}
+            onChange={(event) => setCustomerId(event.target.value)}
+            disabled={pending}
+          >
+            <option value="">Walk-in / no customer</option>
+            {customers.map((customer) => (
+              <option key={customer.id} value={customer.id}>
+                {customer.name}
+                {customer.phone ? ` · ${customer.phone}` : ""}
+              </option>
+            ))}
+          </select>
+          {customerError ? <p className="mt-1 text-xs text-muted">{customerError}</p> : null}
+        </div>
 
         <fieldset className="mt-4">
           <legend className="mb-2 text-sm font-medium">Payment method</legend>

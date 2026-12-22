@@ -17,6 +17,7 @@ const syncBody = {
         id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         branchId: "b1",
         cashierUserId: "u1",
+        customerId: null,
         status: "Completed",
         subtotal: 50,
         taxTotal: 0,
