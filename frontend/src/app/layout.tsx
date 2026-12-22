@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
@@ -22,6 +22,17 @@ export const metadata: Metadata = {
   },
   description:
     "Mobile-first retail workspace for Philippine shops. Sales, stock, and customers priced in PHP.",
+  manifest: "/manifest.webmanifest",
+  applicationName: "Tindafy",
+  appleWebApp: {
+    capable: true,
+    title: "Tindafy",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1f2a24",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

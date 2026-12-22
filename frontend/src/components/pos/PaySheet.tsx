@@ -5,6 +5,7 @@ import { ProblemAlert } from "@/components/auth/ProblemAlert";
 import { buttonClass, controlClass, primaryButtonClass } from "@/components/inventory/ui";
 import { ApiProblemError, errorMessage, type ProblemDetails } from "@/lib/api/problem";
 import { formatMoney } from "@/lib/money";
+import { newClientSaleId } from "@/lib/pos/offline-runtime";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/pos/payments";
 import { completeSale, type CompleteSaleLineInput } from "@/lib/pos/sales";
 
@@ -20,8 +21,11 @@ export function PaySheet({
   taxLabel,
   taxTotal,
   lines,
+  branchId,
+  online,
   onClose,
   onCompleted,
+  onQueued,
 }: {
   open: boolean;
   grandTotal: number;
@@ -29,8 +33,16 @@ export function PaySheet({
   taxLabel: string;
   taxTotal: number;
   lines: CompleteSaleLineInput[];
+  branchId: string;
+  online: boolean;
   onClose: () => void;
   onCompleted: (saleId: string) => void;
+  onQueued: (input: {
+    saleId: string;
+    branchId: string;
+    lines: CompleteSaleLineInput[];
+    payments: { method: string; amount: number }[];
+  }) => Promise<void>;
 }) {
   const [method, setMethod] = useState<PaymentMethod>("Cash");
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
@@ -47,10 +59,24 @@ export function PaySheet({
     setPending(true);
     setProblem(null);
     setLocalError(null);
+
+    const payments = [{ method, amount: grandTotal }];
+
+    if (!online) {
+      try {
+        const saleId = newClientSaleId();
+        await onQueued({ saleId, branchId, lines, payments });
+      } catch (caught) {
+        setLocalError(errorMessage(caught));
+        setPending(false);
+      }
+      return;
+    }
+
     try {
       const sale = await completeSale({
         lines,
-        payments: [{ method, amount: grandTotal }],
+        payments,
       });
       onCompleted(sale.id);
     } catch (caught) {
@@ -73,7 +99,11 @@ export function PaySheet({
             <h2 id="pay-sheet-title" className="text-xl font-semibold tracking-tight">
               Take payment
             </h2>
-            <p className="mt-1 text-sm text-muted">Manual recording only — no live PSP.</p>
+            <p className="mt-1 text-sm text-muted">
+              {online
+                ? "Manual recording only — no live PSP."
+                : "Offline — this sale will queue until you reconnect."}
+            </p>
           </div>
           <button type="button" className={buttonClass} onClick={onClose} disabled={pending}>
             Close
@@ -140,7 +170,13 @@ export function PaySheet({
           onClick={() => void onConfirm()}
           disabled={pending || lines.length === 0}
         >
-          {pending ? "Completing…" : `Complete · ${formatMoney(grandTotal, currencyCode)}`}
+          {pending
+            ? online
+              ? "Completing…"
+              : "Queuing…"
+            : online
+              ? `Complete · ${formatMoney(grandTotal, currencyCode)}`
+              : `Queue offline · ${formatMoney(grandTotal, currencyCode)}`}
         </button>
       </div>
     </div>

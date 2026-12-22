@@ -24,14 +24,37 @@ import {
   setCartLineQuantity,
   type CartLine,
 } from "@/lib/pos/cart";
+import { getSnapshotCache } from "@/lib/pos/offline-runtime";
+import {
+  fetchPosSnapshot,
+  productFromSnapshot,
+  productSummariesFromSnapshot,
+  type PosSnapshot,
+} from "@/lib/pos/snapshot";
+import { OfflineBanner } from "./OfflineBanner";
+import { OfflineQueuePanel } from "./OfflineQueuePanel";
+import { useOfflineQueue } from "./OfflineQueueProvider";
 import { PaySheet } from "./PaySheet";
+
+function filterCatalog(rows: ProductSummary[], query: string): ProductSummary[] {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return rows;
+  return rows.filter(
+    (row) =>
+      row.name.toLowerCase().includes(trimmed) ||
+      row.sku.toLowerCase().includes(trimmed) ||
+      (row.barcode?.toLowerCase().includes(trimmed) ?? false),
+  );
+}
 
 export function PosCheckout() {
   const router = useRouter();
   const { session } = useWorkspace();
+  const offline = useOfflineQueue();
   const canUsePos = hasPosAccess(session.role);
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<ProductSummary[]>([]);
+  const [snapshot, setSnapshot] = useState<PosSnapshot | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [taxPercent, setTaxPercent] = useState(0);
   const [taxLabel, setTaxLabel] = useState("VAT");
@@ -41,6 +64,7 @@ export function PosCheckout() {
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [queuedNotice, setQueuedNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!canUsePos) return;
@@ -63,31 +87,71 @@ export function PosCheckout() {
   useEffect(() => {
     if (!canUsePos || !session.branchId) return;
     let cancelled = false;
-    const handle = window.setTimeout(() => {
+    const branchId = session.branchId;
+    const cache = getSnapshotCache();
+
+    async function loadCatalog() {
       setLoadingCatalog(true);
-      listProducts(query)
-        .then((rows) => {
-          if (!cancelled) setCatalog(rows.filter((row) => row.isActive));
-        })
-        .catch((caught: unknown) => {
-          if (!cancelled) setLoadError(errorMessage(caught));
-        })
-        .finally(() => {
-          if (!cancelled) setLoadingCatalog(false);
-        });
+      setLoadError(null);
+      try {
+        if (offline.online) {
+          const nextSnapshot = await fetchPosSnapshot();
+          if (cancelled) return;
+          await cache.put(nextSnapshot);
+          setSnapshot(nextSnapshot);
+          const onlineRows = await listProducts(query);
+          if (!cancelled) setCatalog(onlineRows.filter((row) => row.isActive));
+        } else {
+          const cached = await cache.get(branchId);
+          if (cancelled) return;
+          if (!cached) {
+            setSnapshot(null);
+            setCatalog([]);
+            setLoadError("No cached catalog for this branch. Connect once to download a snapshot.");
+            return;
+          }
+          setSnapshot(cached);
+          setCatalog(filterCatalog(productSummariesFromSnapshot(cached), query));
+        }
+      } catch (caught) {
+        if (cancelled) return;
+        const cached = await cache.get(branchId);
+        if (cached) {
+          setSnapshot(cached);
+          setCatalog(filterCatalog(productSummariesFromSnapshot(cached), query));
+          setLoadError(null);
+        } else {
+          setLoadError(errorMessage(caught));
+        }
+      } finally {
+        if (!cancelled) setLoadingCatalog(false);
+      }
+    }
+
+    const handle = window.setTimeout(() => {
+      void loadCatalog();
     }, 200);
     return () => {
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [query, canUsePos, session.branchId]);
+  }, [query, canUsePos, session.branchId, offline.online]);
 
   const totals = useMemo(() => calculateCartTotals(cart, taxPercent), [cart, taxPercent]);
 
   async function addProduct(productId: string) {
     setActionError(null);
     try {
-      const product = await getProduct(productId);
+      let product: Product | null = null;
+      if (offline.online) {
+        product = await getProduct(productId);
+      } else if (snapshot) {
+        product = productFromSnapshot(snapshot, productId);
+      }
+      if (!product) {
+        setActionError("Product was not found in the cached catalog.");
+        return;
+      }
       if (!product.isActive) {
         setActionError("Cannot sell an inactive product.");
         return;
@@ -174,7 +238,27 @@ export function PosCheckout() {
 
   return (
     <>
+      <div className="space-y-3">
+        <OfflineBanner online={offline.online} />
+        <OfflineQueuePanel
+          sales={offline.sales}
+          currencyCode={currencyCode}
+          busy={offline.busy}
+          syncError={offline.syncError}
+          onRetryAll={() => void offline.retryAll()}
+          onRetryOne={(saleId) => void offline.retryOne(saleId)}
+          onDiscard={(saleId) => void offline.discardSale(saleId)}
+        />
+      </div>
+
       <SectionCard title="POS" body="Search the catalog, build a cart, then take a manual payment.">
+        {offline.pendingCount > 0 ? (
+          <p className="mt-2 text-xs text-muted" data-testid="pending-sync-count">
+            {offline.pendingCount} sale{offline.pendingCount === 1 ? "" : "s"} pending sync
+          </p>
+        ) : null}
+        {queuedNotice ? <p className="mt-2 text-sm text-muted">{queuedNotice}</p> : null}
+
         <div className="mt-4">
           <label htmlFor="pos-search" className="sr-only">
             Search products
@@ -354,6 +438,8 @@ export function PosCheckout() {
         currencyCode={currencyCode}
         taxLabel={taxLabel}
         taxTotal={totals.taxTotal}
+        branchId={session.branchId}
+        online={offline.online}
         lines={cart.map((line) => ({
           productId: line.productId,
           productVariantId: line.productVariantId,
@@ -364,7 +450,14 @@ export function PosCheckout() {
         onCompleted={(saleId) => {
           setCart([]);
           setPayOpen(false);
+          setQueuedNotice(null);
           router.push(`/app/pos/receipt/${saleId}`);
+        }}
+        onQueued={async (input) => {
+          await offline.enqueueSale(input);
+          setCart([]);
+          setPayOpen(false);
+          setQueuedNotice("Sale queued offline — it will sync when you reconnect.");
         }}
       />
     </>

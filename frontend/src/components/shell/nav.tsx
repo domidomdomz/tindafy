@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PendingSyncBadge } from "@/components/pos/OfflineQueuePanel";
+import { useOptionalOfflineQueue } from "@/components/pos/OfflineQueueProvider";
 
 export const workspaceNav = [
   { href: "/app", label: "Dashboard" },
@@ -70,6 +72,8 @@ export function WorkspaceNav({
   accent: string;
 }) {
   const pathname = usePathname();
+  const offlineQueue = useOptionalOfflineQueue();
+  const pendingCount = offlineQueue?.pendingCount ?? 0;
 
   if (variant === "bottom") {
     return (
@@ -94,7 +98,10 @@ export function WorkspaceNav({
                     className="absolute inset-x-2 top-0 h-0.5"
                     style={{ backgroundColor: active ? accent : "transparent" }}
                   />
-                  <NavIcon label={item.label} />
+                  <span className="relative">
+                    <NavIcon label={item.label} />
+                    {item.label === "POS" ? <PendingSyncBadge count={pendingCount} /> : null}
+                  </span>
                   {item.label}
                 </Link>
               </li>
@@ -114,13 +121,19 @@ export function WorkspaceNav({
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 border-l-2 px-3 py-2.5 text-sm font-medium ${
+            className={`relative flex items-center gap-3 border-l-2 px-3 py-2.5 text-sm font-medium ${
               active ? "text-white" : "border-transparent text-stall-muted"
             }`}
             style={active ? { borderColor: accent } : undefined}
           >
-            <NavIcon label={item.label} />
+            <span className="relative">
+              <NavIcon label={item.label} />
+              {item.label === "POS" ? <PendingSyncBadge count={pendingCount} /> : null}
+            </span>
             {item.label}
+            {item.label === "POS" && pendingCount > 0 ? (
+              <span className="ml-auto text-xs text-stall-muted">{pendingCount}</span>
+            ) : null}
           </Link>
         );
       })}
