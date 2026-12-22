@@ -395,6 +395,43 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.DemoEmailMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BodyHtml")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("BodyText")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ToAddress")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "CreatedAt");
+
+                    b.ToTable("DemoEmailMessages");
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.GoodsReceipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1702,6 +1739,15 @@ namespace Tindafy.Api.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.Customer", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.DemoEmailMessage", b =>
                 {
                     b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
                         .WithMany()

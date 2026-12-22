@@ -84,6 +84,14 @@ export function MoreMenu() {
         >
           Organization settings
         </Link>
+        {session.isDemo ? (
+          <Link
+            href="/app/more/demo-outbox"
+            className="inline-flex h-11 items-center border border-line px-3 text-sm font-medium"
+          >
+            Demo outbox
+          </Link>
+        ) : null}
         <button
           type="button"
           onClick={() => void onLogout()}

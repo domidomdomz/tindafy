@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
+using Tindafy.Api.Common.Email;
 using Tindafy.Api.Common.Fiscal;
 using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Tenancy;
@@ -15,6 +16,7 @@ using Tindafy.Api.Common.Time;
 using Tindafy.Api.Features.Audit;
 using Tindafy.Api.Features.Auth;
 using Tindafy.Api.Features.Customers;
+using Tindafy.Api.Features.Demo;
 using Tindafy.Api.Features.Tasks;
 using Tindafy.Api.Features.Health;
 using Tindafy.Api.Features.Loyalty;
@@ -28,6 +30,7 @@ using Tindafy.Api.Features.Sales;
 using Tindafy.Api.Features.Suppliers;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
+using Tindafy.Api.Persistence.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +40,10 @@ builder.Services.AddScoped<IAuditWriter, EfAuditWriter>();
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();
 builder.Services.AddSingleton<IFiscalDocument, NoOpFiscalDocument>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
+builder.Services.AddScoped<IEmailSender, RoutingEmailSender>();
+builder.Services.AddScoped<DemoOrgSeeder>();
 
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")));
@@ -151,6 +158,15 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
             }));
+    options.AddPolicy("demo-reset", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+            }));
 });
 
 var app = builder.Build();
@@ -163,6 +179,7 @@ app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
+app.MapDemoEndpoints();
 app.MapOrgSettingsEndpoints();
 app.MapBranchEndpoints();
 app.MapUserEndpoints();
@@ -179,6 +196,14 @@ app.MapSaleEndpoints();
 app.MapPosSnapshotEndpoints();
 app.MapReportEndpoints();
 app.MapAuditEndpoints();
+
+var demoOptions = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<DemoOptions>>().Value;
+if (demoOptions.SeedOnStartup && !app.Environment.IsEnvironment("Testing"))
+{
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<DemoOrgSeeder>();
+    await seeder.EnsureSeededAsync();
+}
 
 app.Run();
 

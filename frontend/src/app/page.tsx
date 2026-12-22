@@ -13,8 +13,14 @@ export default function Home() {
       <p className="mt-4 font-mono text-sm text-money">Sample ticket · {formatMoney(185)}</p>
       <div className="mt-8 flex flex-col gap-3">
         <Link
-          href="/login"
+          href="/demo"
           className="inline-flex h-12 items-center justify-center bg-stall px-4 text-sm font-medium text-stall-ink"
+        >
+          Try the demo
+        </Link>
+        <Link
+          href="/login"
+          className="inline-flex h-12 items-center justify-center border border-line bg-panel px-4 text-sm font-medium"
         >
           Sign in
         </Link>

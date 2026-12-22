@@ -9,6 +9,7 @@ using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
+using Tindafy.Api.Persistence.Seeding;
 
 namespace Tindafy.Api.Features.Auth;
 
@@ -19,6 +20,7 @@ public static class AuthEndpoints
         var group = app.MapGroup("/api/auth");
         group.MapPost("/register-org", RegisterOrg).RequireRateLimiting("auth");
         group.MapPost("/login", Login).RequireRateLimiting("auth");
+        group.MapPost("/demo-login", DemoLogin).RequireRateLimiting("auth");
         group.MapPost("/refresh", Refresh);
         group.MapPost("/logout", Logout);
         group.MapGet("/me", Me).RequireAuthorization();
@@ -168,6 +170,57 @@ public static class AuthEndpoints
 
         IssueCookies(http, tokens, user, org.IsDemo, branchId: null, refresh, refreshExpires);
         return Results.Ok(Session(user, org.IsDemo, branchId: null));
+    }
+
+    private static async Task<IResult> DemoLogin(
+        DemoLoginRequest request,
+        IValidator<DemoLoginRequest> validator,
+        AppDbContext db,
+        JwtTokenService tokens,
+        IClock clock,
+        DemoOrgSeeder seeder,
+        HttpContext http,
+        CancellationToken ct)
+    {
+        if (await ValidationError(validator, request, ct) is { } problem)
+            return problem;
+
+        DetachTenant(http);
+        await seeder.EnsureSeededAsync(cancellationToken: ct);
+
+        var role = request.Role.Trim();
+        if (!DemoSeedConstants.RoleAccounts.TryGetValue(role, out var account))
+        {
+            return DomainError.Validation(
+                "Role must be Owner, Manager, Cashier, or Inventory.",
+                new Dictionary<string, string[]>
+                {
+                    ["Role"] = ["Role must be Owner, Manager, Cashier, or Inventory."],
+                }).ToHttpResult();
+        }
+
+        var user = await db.Users.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.Id == account.UserId && u.IsActive, ct);
+        var org = await db.Organizations.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == DemoSeedConstants.OrganizationId && o.IsDemo, ct);
+        if (user is null || org is null)
+            return DomainError.NotFound("demo.not_ready", "Demo organization is not seeded yet.").ToHttpResult();
+
+        var (refresh, refreshHash, refreshExpires) = tokens.CreateRefreshToken();
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            OrganizationId = user.OrganizationId,
+            UserId = user.Id,
+            TokenHash = refreshHash,
+            FamilyId = Guid.NewGuid(),
+            BranchId = DemoSeedConstants.MainBranchId,
+            CreatedAt = clock.UtcNow,
+            ExpiresAt = refreshExpires,
+        });
+        await db.SaveChangesAsync(ct);
+
+        IssueCookies(http, tokens, user, isDemo: true, DemoSeedConstants.MainBranchId, refresh, refreshExpires);
+        return Results.Ok(Session(user, isDemo: true, DemoSeedConstants.MainBranchId));
     }
 
     private static async Task<IResult> Refresh(

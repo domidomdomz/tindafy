@@ -488,3 +488,17 @@ public class SaleSyncBatchItemConfiguration : IEntityTypeConfiguration<SaleSyncB
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class DemoEmailMessageConfiguration : IEntityTypeConfiguration<DemoEmailMessage>
+{
+    public void Configure(EntityTypeBuilder<DemoEmailMessage> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.ToAddress).IsRequired().HasMaxLength(320);
+        b.Property(x => x.Subject).IsRequired().HasMaxLength(300);
+        b.Property(x => x.BodyHtml).IsRequired();
+        b.Property(x => x.BodyText).HasMaxLength(8000);
+        b.HasIndex(x => new { x.OrganizationId, x.CreatedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
