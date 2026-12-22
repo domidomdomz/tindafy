@@ -276,6 +276,23 @@ public class LoyaltyLedgerEntryConfiguration : IEntityTypeConfiguration<LoyaltyL
     }
 }
 
+public class CrmTaskConfiguration : IEntityTypeConfiguration<CrmTask>
+{
+    public void Configure(EntityTypeBuilder<CrmTask> b)
+    {
+        b.ToTable("Tasks");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Title).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Notes).HasMaxLength(2000);
+        b.Property(x => x.Status).IsRequired().HasMaxLength(32);
+        b.HasIndex(x => new { x.OrganizationId, x.Status, x.DueDate });
+        b.HasIndex(x => new { x.OrganizationId, x.CustomerId, x.DueDate });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder>
 {
     public void Configure(EntityTypeBuilder<PurchaseOrder> b)
