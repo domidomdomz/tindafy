@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
@@ -175,7 +176,9 @@ public static class PurchaseOrderEndpoints
 
     private static async Task<IResult> PlaceOrder(
         Guid purchaseOrderId,
+        ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -194,6 +197,15 @@ public static class PurchaseOrderEndpoints
         po.OrderedAt = now;
         po.UpdatedAt = now;
 
+        audit.Write(
+            tenant.RequireOrganizationId(),
+            tenant.RequireUserId(),
+            "po.place_order",
+            nameof(PurchaseOrder),
+            po.Id,
+            $"Number {po.Number}",
+            now);
+
         try
         {
             await db.SaveChangesAsync(ct);
@@ -208,7 +220,9 @@ public static class PurchaseOrderEndpoints
 
     private static async Task<IResult> Cancel(
         Guid purchaseOrderId,
+        ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -227,6 +241,15 @@ public static class PurchaseOrderEndpoints
         po.Status = transition.Value!;
         po.CancelledAt = now;
         po.UpdatedAt = now;
+
+        audit.Write(
+            tenant.RequireOrganizationId(),
+            tenant.RequireUserId(),
+            "po.cancel",
+            nameof(PurchaseOrder),
+            po.Id,
+            $"Number {po.Number}",
+            now);
 
         try
         {

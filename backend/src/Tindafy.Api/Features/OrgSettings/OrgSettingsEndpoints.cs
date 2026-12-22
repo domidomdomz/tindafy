@@ -1,9 +1,12 @@
 ﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
+using Tindafy.Api.Common.Time;
 using Tindafy.Api.Persistence;
+using Tindafy.Api.Persistence.Entities;
 
 namespace Tindafy.Api.Features.OrgSettings;
 
@@ -28,6 +31,8 @@ public static class OrgSettingsEndpoints
         UpdateOrgSettingsRequest request,
         IValidator<UpdateOrgSettingsRequest> validator,
         ITenantContext tenant,
+        IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -55,7 +60,17 @@ public static class OrgSettingsEndpoints
         if (request.LoyaltyCurrencyPerPoint is { } redeemRate) org.LoyaltyCurrencyPerPoint = redeemRate;
         if (request.AllowCashierSameDayVoid is { } void_) org.AllowCashierSameDayVoid = void_;
         if (request.UpdateProductCostOnReceive is { } updateCost) org.UpdateProductCostOnReceive = updateCost;
-        org.UpdatedAt = DateTimeOffset.UtcNow;
+        var now = clock.UtcNow;
+        org.UpdatedAt = now;
+
+        audit.Write(
+            orgId,
+            tenant.RequireUserId(),
+            "org.settings.update",
+            nameof(Organization),
+            orgId,
+            details: null,
+            now);
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToResponse(org));

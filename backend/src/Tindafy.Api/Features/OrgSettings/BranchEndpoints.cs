@@ -1,9 +1,11 @@
 ﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
+using Tindafy.Api.Common.Time;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -39,6 +41,8 @@ public static class BranchEndpoints
         CreateBranchRequest request,
         IValidator<CreateBranchRequest> validator,
         ITenantContext tenant,
+        IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -58,6 +62,14 @@ public static class BranchEndpoints
             IsActive = request.IsActive,
         };
         db.Branches.Add(branch);
+        audit.Write(
+            orgId,
+            tenant.RequireUserId(),
+            "org.branch.create",
+            nameof(Branch),
+            branch.Id,
+            $"Code {branch.Code}; name {branch.Name}",
+            clock.UtcNow);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -74,6 +86,9 @@ public static class BranchEndpoints
         Guid branchId,
         UpdateBranchRequest request,
         IValidator<UpdateBranchRequest> validator,
+        ITenantContext tenant,
+        IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -92,6 +107,14 @@ public static class BranchEndpoints
         branch.Name = request.Name.Trim();
         branch.Code = code;
         branch.IsActive = request.IsActive;
+        audit.Write(
+            tenant.RequireOrganizationId(),
+            tenant.RequireUserId(),
+            "org.branch.update",
+            nameof(Branch),
+            branch.Id,
+            $"Code {branch.Code}; name {branch.Name}; active={branch.IsActive}",
+            clock.UtcNow);
         try
         {
             await db.SaveChangesAsync(ct);

@@ -6,11 +6,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Fiscal;
 using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Tenancy;
 using Tindafy.Api.Common.Time;
+using Tindafy.Api.Features.Audit;
 using Tindafy.Api.Features.Auth;
 using Tindafy.Api.Features.Customers;
 using Tindafy.Api.Features.Tasks;
@@ -31,6 +33,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
+builder.Services.AddScoped<IAuditWriter, EfAuditWriter>();
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();
 builder.Services.AddSingleton<IFiscalDocument, NoOpFiscalDocument>();
@@ -175,6 +178,7 @@ app.MapGoodsReceiptEndpoints();
 app.MapSaleEndpoints();
 app.MapPosSnapshotEndpoints();
 app.MapReportEndpoints();
+app.MapAuditEndpoints();
 
 app.Run();
 

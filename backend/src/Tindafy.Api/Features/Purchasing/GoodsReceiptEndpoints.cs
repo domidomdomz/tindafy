@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
@@ -29,6 +30,7 @@ public static class GoodsReceiptEndpoints
         IValidator<ReceiveGoodsRequest> validator,
         ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -241,16 +243,14 @@ public static class GoodsReceiptEndpoints
         po.Status = transition.Value!;
         po.UpdatedAt = clock.UtcNow;
 
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OrganizationId = orgId,
-            ActorUserId = userId,
-            Action = "po.receive",
-            EntityType = nameof(PurchaseOrder),
-            EntityId = po.Id,
-            Details = $"GoodsReceipt {receipt.Id}; lines={receipt.Lines.Count}",
-            CreatedAt = clock.UtcNow,
-        });
+        audit.Write(
+            orgId,
+            userId,
+            "po.receive",
+            nameof(PurchaseOrder),
+            po.Id,
+            $"GoodsReceipt {receipt.Id}; lines={receipt.Lines.Count}",
+            clock.UtcNow);
 
         try
         {
@@ -272,6 +272,7 @@ public static class GoodsReceiptEndpoints
         Guid purchaseOrderId,
         ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -294,16 +295,14 @@ public static class GoodsReceiptEndpoints
         po.ClosedShortByUserId = userId;
         po.UpdatedAt = now;
 
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OrganizationId = orgId,
-            ActorUserId = userId,
-            Action = "po.close_short",
-            EntityType = nameof(PurchaseOrder),
-            EntityId = po.Id,
-            Details = "Closed short remaining unordered quantity without inventing stock.",
-            CreatedAt = now,
-        });
+        audit.Write(
+            orgId,
+            userId,
+            "po.close_short",
+            nameof(PurchaseOrder),
+            po.Id,
+            "Closed short remaining unordered quantity without inventing stock.",
+            now);
 
         try
         {

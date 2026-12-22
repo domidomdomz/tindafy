@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
@@ -24,6 +25,7 @@ public static class TransferEndpoints
         IValidator<CreateStockTransferRequest> validator,
         ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -223,16 +225,14 @@ public static class TransferEndpoints
             });
         }
 
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OrganizationId = orgId,
-            ActorUserId = userId,
-            Action = "stock.transfer",
-            EntityType = nameof(StockTransfer),
-            EntityId = transfer.Id,
-            Details = $"From {fromBranchId} to {toBranchId}; lines={transfer.Lines.Count}",
-            CreatedAt = clock.UtcNow,
-        });
+        audit.Write(
+            orgId,
+            userId,
+            "stock.transfer",
+            nameof(StockTransfer),
+            transfer.Id,
+            $"From {fromBranchId} to {toBranchId}; lines={transfer.Lines.Count}",
+            clock.UtcNow);
 
         try
         {

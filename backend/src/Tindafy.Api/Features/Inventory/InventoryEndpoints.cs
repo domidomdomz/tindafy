@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
@@ -163,6 +164,7 @@ public static class InventoryEndpoints
         IValidator<AdjustStockRequest> validator,
         ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -195,6 +197,15 @@ public static class InventoryEndpoints
             ct);
         if (error is not null)
             return error.ToHttpResult();
+
+        audit.Write(
+            orgId,
+            userId,
+            "stock.adjust",
+            nameof(StockItem),
+            item!.Id,
+            $"Branch {branchId}; delta={request.QuantityDelta}; reason={request.Reason}",
+            clock.UtcNow);
 
         try
         {

@@ -1,9 +1,11 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Tenancy;
+using Tindafy.Api.Common.Time;
 using Tindafy.Api.Persistence;
 using Tindafy.Api.Persistence.Entities;
 
@@ -36,6 +38,8 @@ public static class UserEndpoints
         IValidator<CreateUserRequest> validator,
         UserManager<AppUser> userManager,
         ITenantContext tenant,
+        IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -78,6 +82,16 @@ public static class UserEndpoints
 
         foreach (var branchId in branchIds)
             db.UserBranches.Add(new UserBranch { UserId = user.Id, BranchId = branchId, OrganizationId = orgId });
+
+        audit.Write(
+            orgId,
+            tenant.RequireUserId(),
+            "org.user.create",
+            nameof(AppUser),
+            user.Id,
+            $"Role {user.Role}; email {email}",
+            clock.UtcNow);
+
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
@@ -89,6 +103,8 @@ public static class UserEndpoints
         UpdateUserRequest request,
         IValidator<UpdateUserRequest> validator,
         ITenantContext tenant,
+        IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -125,6 +141,15 @@ public static class UserEndpoints
             foreach (var branchId in newBranchIds.Where(id => !have.Contains(id)))
                 db.UserBranches.Add(new UserBranch { UserId = userId, BranchId = branchId, OrganizationId = orgId });
         }
+
+        audit.Write(
+            orgId,
+            tenant.RequireUserId(),
+            "org.user.update",
+            nameof(AppUser),
+            user.Id,
+            $"Role {user.Role}; active={user.IsActive}",
+            clock.UtcNow);
 
         await db.SaveChangesAsync(ct);
 

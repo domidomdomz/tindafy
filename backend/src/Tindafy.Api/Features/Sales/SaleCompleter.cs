@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Time;
@@ -16,6 +17,7 @@ internal static class SaleCompleter
         AppDbContext db,
         IClock clock,
         IPaymentProvider paymentProvider,
+        IAuditWriter audit,
         Guid organizationId,
         Guid branchId,
         Guid cashierUserId,
@@ -265,16 +267,14 @@ internal static class SaleCompleter
             }
         }
 
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OrganizationId = organizationId,
-            ActorUserId = cashierUserId,
-            Action = auditAction,
-            EntityType = nameof(Sale),
-            EntityId = sale.Id,
-            Details = $"Branch {branchId}; lines={sale.Lines.Count}; total={sale.GrandTotal}",
-            CreatedAt = now,
-        });
+        audit.Write(
+            organizationId,
+            cashierUserId,
+            auditAction,
+            nameof(Sale),
+            sale.Id,
+            $"Branch {branchId}; lines={sale.Lines.Count}; total={sale.GrandTotal}",
+            now);
 
         return Result<Sale>.Success(sale);
     }

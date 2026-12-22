@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
 using Tindafy.Api.Common.Payments;
@@ -35,6 +36,7 @@ public static class SaleEndpoints
         ITenantContext tenant,
         IClock clock,
         IPaymentProvider paymentProvider,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -54,6 +56,7 @@ public static class SaleEndpoints
             db,
             clock,
             paymentProvider,
+            audit,
             orgId,
             branchId,
             userId,
@@ -95,6 +98,7 @@ public static class SaleEndpoints
         ITenantContext tenant,
         IClock clock,
         IPaymentProvider paymentProvider,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -155,6 +159,7 @@ public static class SaleEndpoints
                     db,
                     clock,
                     paymentProvider,
+                    audit,
                     orgId,
                     branchId,
                     userId,
@@ -278,16 +283,14 @@ public static class SaleEndpoints
 
         if (summary.RejectedCount > 0)
         {
-            db.AuditEntries.Add(new AuditEntry
-            {
-                OrganizationId = orgId,
-                ActorUserId = userId,
-                Action = "sale.sync_rejects",
-                EntityType = nameof(SaleSyncBatch),
-                EntityId = batch.Id,
-                Details = $"Rejected {summary.RejectedCount} of {summary.RequestedCount} offline sales.",
-                CreatedAt = receivedAt,
-            });
+            audit.Write(
+                orgId,
+                userId,
+                "sale.sync_rejects",
+                nameof(SaleSyncBatch),
+                batch.Id,
+                $"Rejected {summary.RejectedCount} of {summary.RequestedCount} offline sales.",
+                receivedAt);
         }
 
         db.SaleSyncBatches.Add(batch);
@@ -352,6 +355,7 @@ public static class SaleEndpoints
         Guid saleId,
         ITenantContext tenant,
         IClock clock,
+        IAuditWriter audit,
         AppDbContext db,
         CancellationToken ct)
     {
@@ -449,16 +453,14 @@ public static class SaleEndpoints
 
         await LoyaltyLedger.ReverseSaleEntriesAsync(db, sale.Id, userId, now, ct);
 
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OrganizationId = orgId,
-            ActorUserId = userId,
-            Action = "sale.void",
-            EntityType = nameof(Sale),
-            EntityId = sale.Id,
-            Details = $"Branch {sale.BranchId}; total={sale.GrandTotal}",
-            CreatedAt = now,
-        });
+        audit.Write(
+            orgId,
+            userId,
+            "sale.void",
+            nameof(Sale),
+            sale.Id,
+            $"Branch {sale.BranchId}; total={sale.GrandTotal}",
+            now);
 
         try
         {
