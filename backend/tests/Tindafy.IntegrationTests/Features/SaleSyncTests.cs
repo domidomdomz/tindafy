@@ -359,6 +359,91 @@ public class SaleSyncTests : IClassFixture<TindafyWebAppFactory>
     }
 
     [Fact]
+    public async Task Offline_to_online_reject_then_retry_accepts_same_sale_id_after_stock_fix()
+    {
+        // Flow C: reject stays local for fix/retry; same client SaleId then accepts once.
+        var (owner, orgId) = await RegisterOwner();
+        var branchId = await GetMainBranchId(orgId);
+        await SelectBranch(owner, branchId);
+
+        var product = await CreateProduct(owner, "SYNC-RETRY", trackStock: true, trackExpiry: false, price: 10m, isTaxable: false);
+        await AdjustStock(owner, product.Id, 1m);
+
+        var clientSaleId = Guid.NewGuid();
+        var completedAt = DateTimeOffset.UtcNow.AddMinutes(-8);
+        var payload = new
+        {
+            sales = new[]
+            {
+                new
+                {
+                    saleId = clientSaleId,
+                    completedAt,
+                    lines = new[]
+                    {
+                        new { productId = product.Id, productVariantId = (Guid?)null, quantity = 2m, lotId = (Guid?)null },
+                    },
+                    payments = new[]
+                    {
+                        new { method = PaymentMethods.Cash, amount = 20m },
+                    },
+                },
+            },
+        };
+
+        var rejected = await owner.PostAsJsonAsync("/api/sales/sync", payload);
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        var rejectBody = await rejected.Content.ReadFromJsonAsync<SyncSalesBody>();
+        Assert.NotNull(rejectBody);
+        Assert.Equal(1, rejectBody.RejectedCount);
+        Assert.Equal(0, rejectBody.AcceptedCount);
+        Assert.Equal(SaleSyncOutcomes.Rejected, Assert.Single(rejectBody.Results).Outcome);
+
+        var stockAfterReject = await owner.GetFromJsonAsync<List<StockItemBody>>("/api/inventory/stock");
+        Assert.NotNull(stockAfterReject);
+        Assert.Equal(1m, Assert.Single(stockAfterReject).QuantityOnHand);
+
+        await AdjustStock(owner, product.Id, 5m);
+
+        var accepted = await owner.PostAsJsonAsync("/api/sales/sync", payload);
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var acceptBody = await accepted.Content.ReadFromJsonAsync<SyncSalesBody>();
+        Assert.NotNull(acceptBody);
+        Assert.Equal(1, acceptBody.AcceptedCount);
+        Assert.Equal(0, acceptBody.RejectedCount);
+        Assert.Equal(0, acceptBody.DuplicateCount);
+        var result = Assert.Single(acceptBody.Results);
+        Assert.Equal(SaleSyncOutcomes.Accepted, result.Outcome);
+        Assert.Equal(clientSaleId, result.Sale!.Id);
+        Assert.Equal(completedAt, result.Sale.CompletedAt);
+
+        var stockAfterAccept = await owner.GetFromJsonAsync<List<StockItemBody>>("/api/inventory/stock");
+        Assert.NotNull(stockAfterAccept);
+        Assert.Equal(4m, Assert.Single(stockAfterAccept).QuantityOnHand);
+
+        var again = await owner.PostAsJsonAsync("/api/sales/sync", payload);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        var againBody = await again.Content.ReadFromJsonAsync<SyncSalesBody>();
+        Assert.NotNull(againBody);
+        Assert.Equal(1, againBody.DuplicateCount);
+        Assert.Equal(SaleSyncOutcomes.Duplicate, Assert.Single(againBody.Results).Outcome);
+
+        var stockAfterDup = await owner.GetFromJsonAsync<List<StockItemBody>>("/api/inventory/stock");
+        Assert.NotNull(stockAfterDup);
+        Assert.Equal(4m, Assert.Single(stockAfterDup).QuantityOnHand);
+
+        factory.TenantContext.OrganizationId = orgId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(1, await db.Sales.CountAsync(s => s.Id == clientSaleId));
+            Assert.Equal(3, await db.SaleSyncBatches.CountAsync());
+        }
+
+        factory.TenantContext.OrganizationId = null;
+    }
+
+    [Fact]
     public async Task Sync_rejects_inactive_branch()
     {
         var (owner, orgId) = await RegisterOwner();
