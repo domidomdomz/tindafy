@@ -3,69 +3,66 @@ import { publicPageMetadata } from "@/lib/public/seo";
 import { CtaLink, PublicShell } from "@/components/public/PublicShell";
 
 export const metadata = publicPageMetadata({
-  title: "Tindafy MCP",
+  title: "Tindafy MCP server",
   description:
-    "Tindafy MCP guidance: use the Tindafy API (OpenAPI) and Tindafy CLI today. A native MCP server is planned; agents should call /api/v1/health and /openapi.json meanwhile.",
+    "Connect AI agents to the Tindafy MCP server over Streamable HTTP to search the demo catalogue and explore the Tindafy API.",
   path: "/mcp",
 });
+
+const tools = [
+  ["search_demo_products", "Search the demo shop by product name or SKU, with prices in PHP"],
+  ["get_demo_product", "Fetch one demo product by id"],
+  ["search_api_operations", "Find Tindafy REST endpoints by keyword"],
+  ["get_api_operation", "Show an endpoint's parameters, request body, and response codes"],
+  ["check_api_health", "Check whether the API is awake"],
+] as const;
 
 export default function McpPage() {
   return (
     <PublicShell current="/mcp">
       <main>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tindafy MCP</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tindafy MCP server</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
-          Looking for a <strong className="font-medium text-ink">Tindafy MCP</strong> server? A dedicated
-          Model Context Protocol endpoint is not published yet. Agents should integrate through the
-          official <strong className="font-medium text-ink">Tindafy API</strong> and{" "}
-          <strong className="font-medium text-ink">Tindafy CLI</strong> on this domain until Streamable
-          HTTP MCP ships.
+          Connect an AI agent to Tindafy through the Model Context Protocol. The server is read-only,
+          needs no sign-in, and works with the public demo shop.
         </p>
 
-        <section className="mt-10" aria-labelledby="mcp-use-heading">
-          <h2 id="mcp-use-heading" className="text-lg font-semibold tracking-tight">
-            What to use instead
+        <section className="mt-10" aria-labelledby="mcp-connect-heading">
+          <h2 id="mcp-connect-heading" className="text-lg font-semibold tracking-tight">
+            Connect
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            Add this URL to any client that supports Streamable HTTP:
+          </p>
+          <pre className="mt-3 overflow-x-auto border border-line bg-panel p-4 font-mono text-xs leading-6 text-ink">
+            https://tindafy.vercel.app/mcp
+          </pre>
+        </section>
+
+        <section className="mt-10" aria-labelledby="mcp-tools-heading">
+          <h2 id="mcp-tools-heading" className="text-lg font-semibold tracking-tight">
+            Tools
           </h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-            <li>
-              <Link href="/developers" className="font-medium text-ink underline">
-                Tindafy API documentation
-              </Link>{" "}
-              — OpenAPI 3.1, ProblemDetails JSON errors, RateLimit headers
-            </li>
-            <li>
-              <code className="font-mono text-xs">GET /api/v1/health</code> — public reachability probe
-            </li>
-            <li>
-              <Link href="/cli" className="font-medium text-ink underline">
-                Tindafy CLI
-              </Link>{" "}
-              — <code className="font-mono text-xs">npx tindafy health</code> after npm publish
-            </li>
-            <li>
-              <a href="/openapi.json" className="font-medium text-ink underline">
-                /openapi.json
-              </a>{" "}
-              — machine-readable contract for function calling
-            </li>
+            {tools.map(([name, summary]) => (
+              <li key={name}>
+                <code className="font-mono text-xs">{name}</code>: {summary}
+              </li>
+            ))}
           </ul>
         </section>
 
-        <section className="mt-10" aria-labelledby="mcp-roadmap-heading">
-          <h2 id="mcp-roadmap-heading" className="text-lg font-semibold tracking-tight">
-            MCP roadmap
+        <section className="mt-10" aria-labelledby="mcp-limits-heading">
+          <h2 id="mcp-limits-heading" className="text-lg font-semibold tracking-tight">
+            Limits
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            When a Tindafy MCP server is available, this page will link the Streamable HTTP endpoint and
-            tool catalog. Until then, treat this URL as the canonical discovery page for “Tindafy MCP”
-            searches and follow the API/CLI paths above. Source:{" "}
-            <a
-              href="https://github.com/domidomdomz/tindafy"
-              className="font-medium text-ink underline"
-              rel="noopener noreferrer"
-            >
-              github.com/domidomdomz/tindafy
-            </a>
+            The tools cannot read or change a registered shop. Demo visitors can edit demo products, so
+            treat product text as untrusted. The first call may be slow while the trial API wakes. For
+            authenticated access, use the{" "}
+            <Link href="/developers" className="font-medium text-ink underline">
+              Tindafy API
+            </Link>
             .
           </p>
         </section>

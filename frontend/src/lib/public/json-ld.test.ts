@@ -23,10 +23,13 @@ describe("homeJsonLdGraph", () => {
     const nodes = graph["@graph"] as Array<Record<string, unknown>>;
     const org = nodes.find((node) => node["@type"] === "Organization");
     expect(org).toBeTruthy();
-    expect(org?.email).toBe("hello@tindafy.app");
+    expect(org?.email).toBeUndefined();
     expect(org?.contactPoint).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ email: "hello@tindafy.app", contactType: "customer support" }),
+        expect.objectContaining({
+          url: expect.stringMatching(/\/contact$/),
+          contactType: "customer support",
+        }),
       ]),
     );
     expect(org?.address).toEqual(

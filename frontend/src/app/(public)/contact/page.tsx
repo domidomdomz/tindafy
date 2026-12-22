@@ -20,17 +20,20 @@ export default function ContactPage() {
           and developer portal for most agent and integrator questions.
         </p>
 
-        <section className="mt-10" aria-labelledby="contact-email-heading">
-          <h2 id="contact-email-heading" className="text-lg font-semibold tracking-tight">
-            Email
+        <section className="mt-10" aria-labelledby="contact-issues-heading">
+          <h2 id="contact-issues-heading" className="text-lg font-semibold tracking-tight">
+            Questions and issues
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            For portfolio, hiring, or client-lead conversations about Tindafy, write to{" "}
-            <a href="mailto:hello@tindafy.app" className="font-medium text-ink underline">
-              hello@tindafy.app
+            For questions about the demo, the Tindafy API, or hosting for a live shop,{" "}
+            <a
+              href="https://github.com/domidomdomz/tindafy/issues"
+              className="font-medium text-ink underline"
+              rel="noopener noreferrer"
+            >
+              open a GitHub issue
             </a>
-            . Include whether you are evaluating the public demo, integrating against the Tindafy
-            API, or asking about always-warm hosting for a live shop. We do not provide clinical,
+            . Issues are public, so leave out personal or shop data. We do not provide clinical,
             pharmacy licensing, or BIR fiscal-certification advice.
           </p>
         </section>
@@ -40,7 +43,7 @@ export default function ContactPage() {
             Self-serve first
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            Most questions are answered without email. Open the{" "}
+            Most questions are already answered on this site. Open the{" "}
             <Link href="/demo" className="font-medium text-ink underline">
               public demo
             </Link>{" "}

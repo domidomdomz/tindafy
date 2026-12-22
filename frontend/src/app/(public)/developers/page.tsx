@@ -106,8 +106,10 @@ export default function DevelopersPage() {
             <code className="font-mono text-xs">info.version</code>). Deprecated operations advertise RFC 8594{" "}
             <code className="font-mono text-xs">Deprecation</code> /{" "}
             <code className="font-mono text-xs">Sunset</code> headers and stay available at least 90 days.
-            Public probes: <code className="font-mono text-xs">GET /api/v1/health</code>. Responses
-            include <code className="font-mono text-xs">RateLimit</code>,{" "}
+            No sign-in is needed for{" "}
+            <code className="font-mono text-xs">GET /api/v1/demo/products</code> or{" "}
+            <code className="font-mono text-xs">GET /api/v1/health</code>. Each client can make 600
+            requests per 60 seconds. Responses include <code className="font-mono text-xs">RateLimit</code>,{" "}
             <code className="font-mono text-xs">RateLimit-Policy</code>, and{" "}
             <code className="font-mono text-xs">RateLimit-Limit</code>; HTTP 429 includes{" "}
             <code className="font-mono text-xs">Retry-After</code>.

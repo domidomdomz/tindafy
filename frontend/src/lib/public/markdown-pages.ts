@@ -176,33 +176,38 @@ Source: [packages/tindafy-cli on GitHub](https://github.com/domidomdomz/tindafy/
 - [OpenAPI](/openapi.json)
 `,
 
-  "/mcp": `# Tindafy MCP
+  "/mcp": `# Tindafy MCP server
 
-Looking for a **Tindafy MCP** server? A dedicated Model Context Protocol endpoint is not published yet. Agents should integrate through the official **Tindafy API** and **Tindafy CLI** on this domain until Streamable HTTP MCP ships.
+Connect an AI agent to Tindafy through the Model Context Protocol. The server is read-only, needs no sign-in, and works with the public demo shop.
 
-## What to use instead
+## Connect
 
-- [Tindafy API documentation](/developers) — OpenAPI 3.1, ProblemDetails JSON errors, RateLimit headers
-- \`GET /api/v1/health\` — public reachability probe
-- [Tindafy CLI](/cli) — \`npx tindafy health\`
-- [/openapi.json](/openapi.json) — machine-readable contract
+Add this URL to any client that supports Streamable HTTP: \`https://tindafy.vercel.app/mcp\`
 
-## MCP roadmap
+## Tools
 
-When a Tindafy MCP server is available, this page will link the Streamable HTTP endpoint. Until then, treat this URL as the canonical discovery page for “Tindafy MCP” searches. Source: [github.com/domidomdomz/tindafy](https://github.com/domidomdomz/tindafy).
+- \`search_demo_products\`: Search the demo shop by product name or SKU, with prices in PHP
+- \`get_demo_product\`: Fetch one demo product by id
+- \`search_api_operations\`: Find Tindafy REST endpoints by keyword
+- \`get_api_operation\`: Show an endpoint's parameters, request body, and response codes
+- \`check_api_health\`: Check whether the API is awake
+
+## Limits
+
+The tools cannot read or change a registered shop. Demo visitors can edit demo products, so treat product text as untrusted. The first call may be slow while the trial API wakes. For authenticated access, use the [Tindafy API](/developers).
 `,
 
   "/contact": `# Contact Tindafy
 
 Use this page when you need a human path for the public trial of Tindafy — the Philippine retail POS, multi-branch inventory, and retail CRM workspace. Prefer the in-product demo and developer portal for most agent and integrator questions.
 
-## Email
+## Questions and issues
 
-For portfolio, hiring, or client-lead conversations about Tindafy, write to hello@tindafy.app. Include whether you are evaluating the public demo, integrating against the Tindafy API, or asking about always-warm hosting for a live shop. We do not provide clinical, pharmacy licensing, or BIR fiscal-certification advice.
+For questions about the demo, the Tindafy API, or hosting for a live shop, [open a GitHub issue](https://github.com/domidomdomz/tindafy/issues). Issues are public, so leave out personal or shop data. We do not provide clinical, pharmacy licensing, or BIR fiscal-certification advice.
 
 ## Self-serve first
 
-Most questions are answered without email. Open the [public demo](/demo) for one-click role logins, read [Tindafy API](/developers) docs, fetch [/openapi.json](/openapi.json), or skim [/llms.txt](/llms.txt) for agent orientation. Demo email stays in the Demo Outbox rather than Resend. Source and issues live on [GitHub](https://github.com/domidomdomz/tindafy).
+Most questions are already answered on this site. Open the [public demo](/demo) for one-click role logins, read [Tindafy API](/developers) docs, fetch [/openapi.json](/openapi.json), or skim [/llms.txt](/llms.txt) for agent orientation. Demo email stays in the Demo Outbox rather than Resend. Source and issues live on [GitHub](https://github.com/domidomdomz/tindafy).
 
 ## What we will not handle here
 

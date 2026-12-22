@@ -28,6 +28,7 @@ using Tindafy.Api.Features.OrgSettings;
 using Tindafy.Api.Features.Inventory;
 using Tindafy.Api.Features.Pos;
 using Tindafy.Api.Features.Products;
+using Tindafy.Api.Features.PublicApi;
 using Tindafy.Api.Features.Purchasing;
 using Tindafy.Api.Features.Reports;
 using Tindafy.Api.Features.Sales;
@@ -173,7 +174,10 @@ builder.Services.AddRateLimiter(options =>
     {
         var response = context.HttpContext.Response;
         response.StatusCode = StatusCodes.Status429TooManyRequests;
-        response.Headers.RetryAfter = RateLimitHeadersMiddleware.DefaultWindowSeconds.ToString();
+        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait)
+            ? (int)Math.Ceiling(wait.TotalSeconds)
+            : RateLimitHeadersMiddleware.DefaultWindowSeconds;
+        response.Headers.RetryAfter = retryAfter.ToString(System.Globalization.CultureInfo.InvariantCulture);
         response.ContentType = "application/problem+json";
         var problem = new
         {
@@ -220,8 +224,8 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 app.UseCors();
-app.UseMiddleware<CsrfOriginMiddleware>();
 app.UseMiddleware<RateLimitHeadersMiddleware>();
+app.UseMiddleware<CsrfOriginMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -299,6 +303,7 @@ app.MapOpenApi();
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapDemoEndpoints();
+app.MapPublicApiEndpoints();
 app.MapOrgSettingsEndpoints();
 app.MapBranchEndpoints();
 app.MapUserEndpoints();

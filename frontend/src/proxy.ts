@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isMcpProtocolRequest } from "@/lib/mcp/routing";
 import { decidePublicAgenticResponse, isPassthroughPath } from "@/lib/public/agentic";
 
 const accessCookie = "tindafy_access";
@@ -26,6 +27,10 @@ function agenticResponse(decision: Exclude<
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const method = request.method.toUpperCase();
+
+  if (isMcpProtocolRequest(pathname, method, request.headers.get("accept"))) {
+    return NextResponse.rewrite(new URL("/api/mcp", request.url));
+  }
 
   if (method === "GET" || method === "HEAD") {
     if (!isPassthroughPath(pathname)) {

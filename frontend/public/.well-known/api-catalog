@@ -1,52 +1,32 @@
 {
   "linkset": [
     {
-      "anchor": "/.well-known/api-catalog",
+      "anchor": "https://tindafy.vercel.app/.well-known/api-catalog",
       "item": [
-        {
-          "href": "/developers",
-          "type": "text/html"
-        },
-        {
-          "href": "/docs",
-          "type": "text/html"
-        },
-        {
-          "href": "/openapi.json",
-          "type": "application/vnd.oai.openapi+json;version=3.1"
-        },
-        {
-          "href": "/api/v1/health",
-          "type": "application/json"
-        },
-        {
-          "href": "/cli",
-          "type": "text/html"
-        }
-      ],
+        { "href": "https://tindafy.vercel.app/api/v1", "title": "Tindafy REST API" },
+        { "href": "https://tindafy.vercel.app/mcp", "title": "Tindafy MCP server" }
+      ]
+    },
+    {
+      "anchor": "https://tindafy.vercel.app/api/v1",
       "service-desc": [
         {
-          "href": "/openapi.json",
+          "href": "https://tindafy.vercel.app/openapi.json",
           "type": "application/vnd.oai.openapi+json;version=3.1"
         }
       ],
       "service-doc": [
-        {
-          "href": "/developers",
-          "type": "text/html"
-        },
-        {
-          "href": "/docs",
-          "type": "text/html"
-        },
-        {
-          "href": "/cli",
-          "type": "text/html"
-        },
-        {
-          "href": "/llms.txt",
-          "type": "text/plain"
-        }
+        { "href": "https://tindafy.vercel.app/developers", "type": "text/html" },
+        { "href": "https://tindafy.vercel.app/llms.txt", "type": "text/plain" }
+      ],
+      "status": [
+        { "href": "https://tindafy.vercel.app/api/v1/health", "type": "application/json" }
+      ]
+    },
+    {
+      "anchor": "https://tindafy.vercel.app/mcp",
+      "service-doc": [
+        { "href": "https://tindafy.vercel.app/mcp", "type": "text/html" }
       ]
     }
   ]

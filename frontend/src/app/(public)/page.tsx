@@ -99,9 +99,9 @@ export default function HomePage() {
             </Link>
             , and{" "}
             <Link href="/mcp" className="font-medium text-ink underline">
-              Tindafy MCP
-            </Link>{" "}
-            status. Public probe:{" "}
+              Tindafy MCP server
+            </Link>
+            . Public probe:{" "}
             <code className="font-mono text-xs">GET /api/v1/health</code>. Source lives on{" "}
             <a
               href="https://github.com/domidomdomz/tindafy"

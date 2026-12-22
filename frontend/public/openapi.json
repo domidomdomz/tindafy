@@ -2,20 +2,2305 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Tindafy API",
-    "description": "Operational POS + inventory + retail CRM for Philippine shops (PHP).\r\nNot a licensed pharmacy system; not BIR-certified OR/SI invoicing.\r\nAuth uses HttpOnly JWT cookies (tindafy_access / tindafy_refresh).\r\n\r\n## Versioning\r\n\r\nThe current public surface is **API v1** (`info.version` 1.0.0). Routes live under `/api/...` for v1.\r\nBreaking changes will be introduced under `/api/v2/...` (or a new major `info.version`) rather than silently changing v1.\r\nClients may send optional header `API-Version: 1` for explicit negotiation; omitted means v1.\r\n\r\n## Deprecation\r\n\r\nDeprecated operations will advertise RFC 8594 `Deprecation` and `Sunset` response headers and remain available for at least 90 days after announcement.\r\nCheck release notes on GitHub and the developer portal before upgrading clients.\r\n\r\n## Errors\r\n\r\nError responses use `application/problem+json` (RFC 7807 / 9457) with `title`, `status`, `detail`, machine-readable `code`, and `resolution`.\r\n\r\n## Rate limits\r\n\r\nResponses include IETF `RateLimit` / `RateLimit-Policy` plus compatibility `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`. HTTP 429 includes `Retry-After`.",
+    "description": "Operational POS + inventory + retail CRM for Philippine shops (PHP).\r\nNot a licensed pharmacy system; not BIR-certified OR/SI invoicing.\r\nAuth uses HttpOnly JWT cookies (tindafy_access / tindafy_refresh).\r\n\r\n## Versioning\r\n\r\nThe current public surface is **API v1** (`info.version` 1.0.0). Routes live under `/api/...` for v1.\r\nBreaking changes will be introduced under `/api/v2/...` (or a new major `info.version`) rather than silently changing v1.\r\nClients may send optional header `API-Version: 1` for explicit negotiation; omitted means v1.\r\n\r\n## Deprecation\r\n\r\nDeprecated operations will advertise RFC 8594 `Deprecation` and `Sunset` response headers and remain available for at least 90 days after announcement.\r\nCheck release notes on GitHub and the developer portal before upgrading clients.\r\n\r\n## Errors\r\n\r\nError responses use `application/problem+json` (RFC 7807 / 9457) with `title`, `status`, `detail`, machine-readable `code`, and `resolution`.\r\n\r\n## Rate limits\r\n\r\nEach client may make 600 requests per 60 seconds per API instance; sign-in, sync, and demo reset have lower limits.\r\nResponses include IETF `RateLimit` / `RateLimit-Policy` plus compatibility `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`. HTTP 429 includes `Retry-After`.",
     "version": "1.0.0"
   },
   "servers": [
     {
-      "url": "/",
-      "description": "Same-origin (Vercel /api proxy or local Next rewrite)"
-    },
-    {
       "url": "https://tindafy.vercel.app",
       "description": "Public trial frontend (proxies /api)"
+    },
+    {
+      "url": "/",
+      "description": "Same-origin (Vercel /api proxy or local Next rewrite)"
     }
   ],
   "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Tindafy.Api"
+        ],
+        "summary": "GET /api/v1/health/",
+        "description": "Tindafy API GET /api/v1/health/. Errors use RFC 7807/9457 application/problem+json with code and resolution.",
+        "operationId": "getApiV1Health",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "JSON success payload for this Tindafy API operation."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden for this role or branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (including cross-tenant)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Domain rule violation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — honor Retry-After and RateLimit headers",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "tags": [
+          "HealthEndpoints"
+        ],
+        "summary": "GET /api/v1/health/ready",
+        "description": "Tindafy API GET /api/v1/health/ready. Errors use RFC 7807/9457 application/problem+json with code and resolution.",
+        "operationId": "getApiV1HealthReady",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "JSON success payload for this Tindafy API operation."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden for this role or branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (including cross-tenant)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Domain rule violation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — honor Retry-After and RateLimit headers",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "tags": [
+          "PublicApiEndpoints"
+        ],
+        "summary": "List the public v1 endpoints",
+        "description": "Returns the API name, version, and the endpoints callable without signing in.",
+        "operationId": "getApiV1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiIndexResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden for this role or branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (including cross-tenant)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Domain rule violation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — honor Retry-After and RateLimit headers",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/products": {
+      "get": {
+        "tags": [
+          "PublicApiEndpoints"
+        ],
+        "summary": "Search demo products",
+        "description": "Searches active products in the public demo shop by name or SKU. No sign-in needed. limit must be 1-50 (default 20); q may be at most 100 characters.",
+        "operationId": "getApiV1DemoProducts",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDemoProductListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden for this role or branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (including cross-tenant)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Domain rule violation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — honor Retry-After and RateLimit headers",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/products/{productId}": {
+      "get": {
+        "tags": [
+          "PublicApiEndpoints"
+        ],
+        "summary": "Get one demo product",
+        "description": "Returns one active product from the public demo shop by id. No sign-in needed.",
+        "operationId": "getApiV1DemoProductsByProductid",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDemoProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden for this role or branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (including cross-tenant)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Domain rule violation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — honor Retry-After and RateLimit headers",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "null",
+                        "integer",
+                        "string"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code (for example route.not_found)."
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "description": "Human- and agent-oriented hint for recovering from the failure."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/customers/{customerId}/tasks": {
       "get": {
         "tags": [
@@ -1389,910 +3674,6 @@
         "summary": "GET /api/health/ready",
         "description": "Tindafy API GET /api/health/ready. Errors use RFC 7807/9457 application/problem+json with code and resolution.",
         "operationId": "getApiHealthReady",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/ApiVersion"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "JSON success payload for this Tindafy API operation."
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation or bad request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden for this role or branch",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found (including cross-tenant)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Domain rule violation",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited — honor Retry-After and RateLimit headers",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/health": {
-      "get": {
-        "tags": [
-          "Tindafy.Api"
-        ],
-        "summary": "GET /api/v1/health/",
-        "description": "Tindafy API GET /api/v1/health/. Errors use RFC 7807/9457 application/problem+json with code and resolution.",
-        "operationId": "getApiV1Health",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/ApiVersion"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "JSON success payload for this Tindafy API operation."
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation or bad request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden for this role or branch",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found (including cross-tenant)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Domain rule violation",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited — honor Retry-After and RateLimit headers",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "title": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "null",
-                        "integer",
-                        "string"
-                      ],
-                      "format": "int32"
-                    },
-                    "detail": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "instance": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "Stable machine-readable error code (for example route.not_found)."
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "description": "Human- and agent-oriented hint for recovering from the failure."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/health/ready": {
-      "get": {
-        "tags": [
-          "HealthEndpoints"
-        ],
-        "summary": "GET /api/v1/health/ready",
-        "description": "Tindafy API GET /api/v1/health/ready. Errors use RFC 7807/9457 application/problem+json with code and resolution.",
-        "operationId": "getApiV1HealthReady",
         "parameters": [
           {
             "$ref": "#/components/parameters/ApiVersion"
@@ -34716,6 +36097,107 @@
           }
         }
       },
+      "PublicApiIndexResponse": {
+        "required": [
+          "name",
+          "apiVersion",
+          "endpoints"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "apiVersion": {
+            "type": "string"
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PublicDemoProductListResponse": {
+        "required": [
+          "items",
+          "totalCount",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDemoProductResponse"
+            }
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PublicDemoProductResponse": {
+        "required": [
+          "id",
+          "name",
+          "sku",
+          "category",
+          "unitOfMeasure",
+          "price",
+          "currencyCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitOfMeasure": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currencyCode": {
+            "type": "string"
+          }
+        }
+      },
       "PurchaseOrderLineRequest": {
         "required": [
           "productId",
@@ -35362,6 +36844,9 @@
     },
     {
       "name": "DemoEndpoints"
+    },
+    {
+      "name": "PublicApiEndpoints"
     },
     {
       "name": "OrgSettingsEndpoints"

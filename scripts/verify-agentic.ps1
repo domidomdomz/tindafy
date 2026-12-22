@@ -104,6 +104,43 @@ foreach ($path in @("/llms.txt", "/.well-known/api-catalog", "/openapi.json", "/
   Assert-Status $path 200 | Out-Null
 }
 
+$robots = Assert-Status "/robots.txt" 200
+if ($null -ne $robots -and $robots.Body -notmatch "Allow: /api/v1") {
+  $failures.Add("/robots.txt: public API is not crawlable") | Out-Null
+}
+
+# Public API (needs a running API; the first call may wake a sleeping host)
+foreach ($path in @("/api/v1", "/api/v1/health", "/api/v1/demo/products?limit=1")) {
+  $r = Assert-Status $path 200 @{ Accept = "application/json" }
+  if ($null -ne $r -and $r.ContentType -notmatch "application/json") {
+    $failures.Add("${path}: Content-Type was '$($r.ContentType)'") | Out-Null
+  }
+}
+foreach ($case in @(@("/api/v1/does-not-exist", 404), @("/api/v1/demo/products?limit=999", 400), @("/api/auth/me", 401))) {
+  $r = Assert-Status $case[0] $case[1]
+  if ($null -ne $r -and $r.ContentType -notmatch "application/problem\+json") {
+    $failures.Add("$($case[0]): Content-Type was '$($r.ContentType)'") | Out-Null
+  }
+}
+
+# MCP Streamable HTTP
+function Invoke-Mcp([string]$Method, [hashtable]$Params) {
+  $payload = @{ jsonrpc = "2.0"; id = 1; method = $Method; params = $Params } | ConvertTo-Json -Depth 6
+  $headers = @{ Accept = "application/json, text/event-stream" }
+  return Invoke-RestMethod -Uri "$BaseUrl/mcp" -Method Post -Headers $headers -ContentType "application/json" -Body $payload -TimeoutSec 60
+}
+try {
+  $init = Invoke-Mcp "initialize" @{ protocolVersion = "2025-06-18"; capabilities = @{}; clientInfo = @{ name = "verify"; version = "1" } }
+  if ($init.result.serverInfo.name -ne "tindafy") { $failures.Add("/mcp: initialize failed") | Out-Null }
+  $tools = Invoke-Mcp "tools/list" @{}
+  if (@($tools.result.tools).Count -lt 1) { $failures.Add("/mcp: no tools listed") | Out-Null }
+  $call = Invoke-Mcp "tools/call" @{ name = "search_demo_products"; arguments = @{ limit = 1 } }
+  if ($call.error -or $call.result.isError) { $failures.Add("/mcp: search_demo_products failed") | Out-Null }
+} catch {
+  $failures.Add("/mcp: $($_.Exception.Message)") | Out-Null
+}
+Assert-Status "/mcp" 405 @{ Accept = "text/event-stream" } | Out-Null
+
 if ($failures.Count -gt 0) {
   Write-Host "FAILED ($($failures.Count))"
   foreach ($item in $failures) { Write-Host " - $item" }

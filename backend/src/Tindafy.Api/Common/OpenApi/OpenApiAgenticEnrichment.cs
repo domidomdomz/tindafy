@@ -78,14 +78,25 @@ internal static partial class OpenApiAgenticEnrichment
 
             ## Rate limits
 
+            Each client may make 600 requests per 60 seconds per API instance; sign-in, sync, and demo reset have lower limits.
             Responses include IETF `RateLimit` / `RateLimit-Policy` plus compatibility `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`. HTTP 429 includes `Retry-After`.
             """;
 
         document.Servers =
         [
-            new OpenApiServer { Url = "/", Description = "Same-origin (Vercel /api proxy or local Next rewrite)" },
             new OpenApiServer { Url = "https://tindafy.vercel.app", Description = "Public trial frontend (proxies /api)" },
+            new OpenApiServer { Url = "/", Description = "Same-origin (Vercel /api proxy or local Next rewrite)" },
         ];
+
+        // List the anonymous v1 surface first so clients meet callable operations before authenticated ones.
+        var orderedPaths = document.Paths
+            .OrderBy(p => p.Key.StartsWith("/api/v1", StringComparison.Ordinal) ? 0 : 1)
+            .ToList();
+        document.Paths.Clear();
+        foreach (var (path, item) in orderedPaths)
+        {
+            document.Paths.Add(path, item);
+        }
 
         document.Components ??= new OpenApiComponents();
         document.Components.Parameters ??= new Dictionary<string, IOpenApiParameter>();

@@ -7,18 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: [
-          "/",
-          "/features",
-          "/demo",
-          "/developers",
-          "/docs",
-          "/cli",
-          "/mcp",
-          "/contact",
-          "/about",
-          "/privacy",
-        ],
+        // The anonymous API stays open to agents; longer Allow rules win over the /api/ Disallow.
+        allow: ["/", "/api/v1", "/api/health"],
         disallow: ["/app/", "/api/"],
       },
     ],

@@ -75,7 +75,6 @@ function organizationNode(url: string): Record<string, unknown> {
     "@id": `${url}/#organization`,
     name: "Tindafy",
     url,
-    email: "hello@tindafy.app",
     description:
       "Tindafy builds operational Philippine retail POS, multi-branch inventory, and retail CRM software for small shops.",
     logo: `${url}/icons/tindafy-192.png`,
@@ -84,7 +83,6 @@ function organizationNode(url: string): Record<string, unknown> {
       {
         "@type": "ContactPoint",
         contactType: "customer support",
-        email: "hello@tindafy.app",
         url: `${url}/contact`,
         availableLanguage: ["en", "fil"],
       },
@@ -92,8 +90,6 @@ function organizationNode(url: string): Record<string, unknown> {
     address: {
       "@type": "PostalAddress",
       addressCountry: "PH",
-      addressRegion: "Metro Manila",
-      addressLocality: "Manila",
     },
     knowsAbout: ["Philippine retail POS", "multi-branch inventory", "Tindafy API"],
   };

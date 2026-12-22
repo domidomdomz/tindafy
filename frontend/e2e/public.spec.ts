@@ -78,6 +78,33 @@ test.describe("public agentic surface", () => {
     expect(text.replace(/\s+/g, " ").trim().length).toBeGreaterThanOrEqual(500);
   });
 
+  test("/mcp answers MCP initialize and refuses SSE streams", async ({ request }) => {
+    const response = await request.post("/mcp", {
+      headers: { Accept: "application/json, text/event-stream" },
+      data: {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "e2e", version: "1.0.0" },
+        },
+      },
+    });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).result.serverInfo.name).toBe("tindafy");
+
+    const stream = await request.get("/mcp", { headers: { Accept: "text/event-stream" } });
+    expect(stream.status()).toBe(405);
+  });
+
+  test("robots.txt opens the public API and keeps the rest closed", async ({ request }) => {
+    const body = await (await request.get("/robots.txt")).text();
+    expect(body).toContain("Allow: /api/v1");
+    expect(body).toContain("Disallow: /api/");
+  });
+
   test("llms.txt includes when-to-use guidance", async ({ request }) => {
     const response = await request.get("/llms.txt");
     expect(response.status()).toBe(200);
