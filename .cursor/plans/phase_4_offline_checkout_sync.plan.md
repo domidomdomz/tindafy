@@ -4,19 +4,20 @@ overview: Add PWA catalog/stock snapshots, IndexedDB offline sale queue, idempot
 todos:
   - id: phase4-snapshot-api
     content: "Task 4.1: Branch-scoped catalog/stock snapshot API for PWA cache"
-    status: pending
+    status: completed
   - id: phase4-sync-endpoint
     content: "Task 4.2: Idempotent POST /api/sales/sync + SaleSyncBatches logging"
-    status: pending
+    status: completed
   - id: phase4-conflict-tests
     content: "Task 4.3: Integration tests for insufficient stock, duplicate SaleId, unknown SKU, inactive branch"
-    status: pending
+    status: completed
   - id: phase4-offline-queue-ui
     content: "Task 4.4: IndexedDB queue, pending badge, retry/discard UX, offline banner"
-    status: pending
+    status: completed
   - id: phase4-sync-verification
     content: "Task 4.5: End-to-end offline→online sync verification (tests; Playwright may complete in Phase 6)"
-    status: pending
+    status: completed
+isProject: false
 ---
 
 # Phase 4: Offline Checkout Sync
