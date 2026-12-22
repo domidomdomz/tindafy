@@ -205,9 +205,9 @@ The image listens on `8080`, runs EF migrations when `Database__MigrateOnStartup
 
 ## Free-tier production deploy
 
-Step-by-step Neon → Koyeb → Vercel → R2/Resend, cold-start expectations, and `is-agentic.com` scan: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Step-by-step Neon → Render → Vercel → R2/Resend, cold-start expectations, and `is-agentic.com` scan: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
-Set `TINDAFY_API_ORIGIN` on Vercel (API origin, no trailing slash) and `NEXT_PUBLIC_SITE_URL` to the public site URL. The workspace shows a non-blocking **Waking demo server…** banner when `/api` calls exceed ~2.5s.
+Set `TINDAFY_API_ORIGIN` on Vercel (Render API origin, no trailing slash) and `NEXT_PUBLIC_SITE_URL` to the public site URL. The workspace shows a non-blocking **Waking demo server…** banner when `/api` calls exceed ~2.5s.
 
 ## Docs for agents & contributors
 

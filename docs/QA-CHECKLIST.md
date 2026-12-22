@@ -68,4 +68,4 @@ npx is-agentic <public-host> --json
 - [ ] R2 + Resend configured (demo uses outbox) — env names in `.env.example` + [`DEPLOY.md`](DEPLOY.md) §§2–4; demo orgs remain on Demo Outbox
 - [ ] Health/ready endpoints green on hosted API
 - [x] README documents free-tier cold starts vs live POS expectations — root `README.md` + [`DEPLOY.md`](DEPLOY.md) §5
-- [x] Free-tier runbook + Koyeb reference present — [`DEPLOY.md`](DEPLOY.md), `backend/koyeb.yaml`, `backend/Dockerfile`
+- [x] Free-tier runbook + Render reference present — [`DEPLOY.md`](DEPLOY.md), `render.yaml`, `backend/Dockerfile` (Koyeb alt: `backend/koyeb.yaml`)

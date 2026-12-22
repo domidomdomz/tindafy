@@ -1,0 +1,44 @@
+# Render Blueprint — API web service (free tier).
+# Dashboard: New → Blueprint → connect this repo.
+# Dockerfile builds from repo root; see backend/Dockerfile.
+services:
+  - type: web
+    name: tindafy-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Demo__SeedOnStartup
+        value: "true"
+      # Set in the Render dashboard (do not commit secrets):
+      # ConnectionStrings__DefaultConnection
+      # Cors__AllowedOrigins__0
+      # Jwt__Issuer / Jwt__Audience / Jwt__SigningKey
+      # Email__Driver / Email__ResendApiKey / Email__FromAddress
+      # Demo__ResetSecret (optional)
+      - key: Jwt__Issuer
+        value: tindafy
+      - key: Jwt__Audience
+        value: tindafy-web
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: Jwt__SigningKey
+        sync: false
+      - key: Email__Driver
+        sync: false
+      - key: Email__ResendApiKey
+        sync: false
+      - key: Email__FromAddress
+        sync: false
+      - key: Demo__ResetSecret
+        sync: false
