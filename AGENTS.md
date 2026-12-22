@@ -67,6 +67,9 @@ dotnet test backend/Tindafy.sln
 npm --prefix frontend run lint
 npm --prefix frontend test
 npm --prefix frontend run build
+# E2E (API :5080 + Postgres required; starts Next unless PLAYWRIGHT_SKIP_WEBSERVER=1)
+npm --prefix frontend run test:e2e
+docker build -f backend/Dockerfile -t tindafy-api .
 ```
 
 Use Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). Spec and plan: `docs/SPEC.md`, `docs/PLAN.md`.

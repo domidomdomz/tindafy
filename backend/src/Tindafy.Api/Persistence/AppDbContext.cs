@@ -36,7 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<SaleSyncBatch> SaleSyncBatches => Set<SaleSyncBatch>();
     public DbSet<SaleSyncBatchItem> SaleSyncBatchItems => Set<SaleSyncBatchItem>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
-
+    public DbSet<DemoEmailMessage> DemoEmailMessages => Set<DemoEmailMessage>();
 
     // Read by EF per query; keeps the filter bound to this context instance.
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;

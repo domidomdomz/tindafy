@@ -1,0 +1,37 @@
+# Tindafy
+
+Tindafy is operational POS, inventory, and retail CRM for small Philippine shops. Default currency is PHP. Multi-branch stock with lots/FEFO, suppliers and purchase orders, online and offline checkout sync, customers/loyalty/tasks, and sales reports.
+
+## Positioning
+
+- Not a licensed pharmacy system — no prescriptions, controlled substances, or clinical workflows.
+- Not BIR-certified OR/SI invoicing — v1 issues operational receipts only.
+- Free-tier API hosts may cold-start; acceptable for demos/trials. Live POS clients should plan for always-warm hosting.
+
+## Main pages
+
+- [Home](/)
+- [Features](/features)
+- [Public demo](/demo)
+- [Developers](/developers)
+- [About](/about)
+- [Privacy](/privacy)
+- [OpenAPI 3.1](/openapi.json)
+- [RFC 9727 API catalog](/.well-known/api-catalog)
+- [XML sitemap](/sitemap.xml)
+- [robots.txt](/robots.txt)
+
+## API
+
+The ASP.NET Core API is proxied same-origin at `/api/*` so JWT cookies stay first-party.
+
+- Auth cookies: `tindafy_access`, `tindafy_refresh` (HttpOnly, SameSite=Lax)
+- Demo login: `POST /api/auth/demo-login` with `{ "role": "Owner" | "Manager" | "Cashier" | "Inventory" }`
+- Health: `GET /api/health`, `GET /api/health/ready`
+- Errors: RFC 7807 ProblemDetails
+
+Agents can request Markdown for public content pages with `Accept: text/markdown` (response `Content-Type: text/markdown; charset=utf-8`, `Vary: Accept`).
+
+## Usage
+
+Use the public demo for portfolio evaluation and resettable sample OTC/sundries data. Do not enter real patient clinical data. Authenticated `/app/` workspace routes are for signed-in shop users and are disallowed for broad crawling in robots.txt.

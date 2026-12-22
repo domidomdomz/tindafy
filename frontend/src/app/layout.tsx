@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
+import { siteUrl } from "@/lib/public/seo";
 import "./globals.css";
 
 const sans = Schibsted_Grotesk({
@@ -16,6 +17,7 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Tindafy",
     template: "%s · Tindafy",

@@ -103,6 +103,68 @@ dotnet run --project backend/tools/Tindafy.LegacyMigrator -- `
 
 What carries over: products (category, unit of measure, minimum stock, notes), current stock, all sales with their lines and a cash payment, purchase orders with goods receipts, future-dated lots, inventory adjustments, and cashier accounts. Legacy password hashes are not portable, so migrated users cannot sign in until a password is set. The old POS had no supplier records, so every purchase order attaches to one shared "Legacy / Historical Supplier".
 
+### Running the migration against Neon
+
+Use this for the hosted Neon database instead of local Docker Postgres. The steps are the same as above; only the connection string and a few precautions change.
+
+1. In the Neon console, create a project and a database named `tindafy`. Copy the **direct** connection string, not the `-pooler` host. The migrator holds one long transaction and streams large `COPY` data, which the pooled endpoint isn't suited for.
+
+2. Convert the Neon URI to the Npgsql format used by the API and the migrator. Replace the placeholders with the values from the Neon console:
+
+   ```text
+   Host=<endpoint>.<region>.aws.neon.tech;Database=tindafy;Username=<user>;Password=<password>;SSL Mode=Require;Command Timeout=0
+   ```
+
+   `Command Timeout=0` stops Npgsql from timing out during the long import.
+
+3. Set the string for the current shell only, so it doesn't end up in a file or in your shell history:
+
+   ```powershell
+   $env:ConnectionStrings__DefaultConnection = "Host=...;Database=tindafy;Username=...;Password=...;SSL Mode=Require;Command Timeout=0"
+   ```
+
+   This overrides the local connection string in this shell. Open a new shell to go back to local Postgres.
+
+4. Apply EF Core migrations to Neon:
+
+   ```powershell
+   dotnet ef database update --project backend/src/Tindafy.Api --startup-project backend/src/Tindafy.Api
+   ```
+
+5. Check the size before importing everything. Run the first branch, then check the database size in the Neon SQL editor:
+
+   ```sql
+   SELECT pg_size_pretty(pg_database_size('tindafy'));
+   ```
+
+   Compare the result with the current storage limit on Neon's free tier. If the first branch already takes a large share, stop and decide whether to upgrade before importing the rest.
+
+6. Run the migrator for each branch. Without `--pg`, it uses the `ConnectionStrings__DefaultConnection` value set in step 3:
+
+   ```powershell
+   # First branch: creates the organization
+   dotnet run --project backend/tools/Tindafy.LegacyMigrator -- `
+     --sql "C:\path\to\branch.sql" `
+     --org-name "Your Store Name" --create-org `
+     --branch-code MAIN --branch-name "Main Branch"
+
+   # Later branches: use the organization ID printed by the first run
+   dotnet run --project backend/tools/Tindafy.LegacyMigrator -- `
+     --sql "C:\path\to\branch2.sql" `
+     --org-id <guid-from-first-run> `
+     --branch-code NORTH --branch-name "North Branch"
+   ```
+
+7. Verify the counts in the Neon SQL editor. For example:
+
+   ```sql
+   SELECT COUNT(*) FROM "Sales" WHERE "BranchId" = '<branch-guid>';
+   ```
+
+   Compare the numbers with the `MIGRATION COMPLETE` summary the tool prints.
+
+If the connection drops or Neon's compute suspends during a run, the transaction rolls back and no partial data is written. Rerun the same command. Don't rerun a branch that already printed `MIGRATION COMPLETE` unless you know why; the `--force` flag bypasses the guard that blocks a second import.
+
 ## Tests
 
 ```powershell
@@ -111,6 +173,25 @@ npm --prefix frontend run lint
 npm --prefix frontend test
 npm --prefix frontend run build
 ```
+
+### Playwright E2E (390px + 1280px)
+
+With Postgres up, migrations applied, and the API listening on `:5080`:
+
+```powershell
+npm --prefix frontend exec playwright install chromium   # once
+npm --prefix frontend run test:e2e
+```
+
+Projects cover mobile `390×844` and desktop `1280×800`. The suite starts Next.js itself unless `PLAYWRIGHT_SKIP_WEBSERVER=1` (when `:3000` is already running).
+
+### API container
+
+```powershell
+docker build -f backend/Dockerfile -t tindafy-api .
+```
+
+The image listens on `8080`, runs EF migrations when `Database__MigrateOnStartup=true` (default in the image), and seeds the demo org when `Demo__SeedOnStartup=true`. Point `ConnectionStrings__DefaultConnection` and `Cors__AllowedOrigins__0` at your Neon DB and Vercel origin.
 
 ## Docs for agents & contributors
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiProblemError } from "@/lib/api/problem";
 import {
+  demoLogin,
   fieldError,
   loadSession,
   login,
@@ -95,6 +96,22 @@ describe("auth mutations", () => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ email: "owner@shop.test", password: "secret123" }),
+    });
+  });
+
+  it("posts demo-login role and returns the session", async () => {
+    const demoSession = { ...session, isDemo: true, role: "Cashier", email: "cashier@demo.tindafy.local" };
+    const fetchImpl = vi.fn(async () => jsonResponse(200, demoSession));
+
+    await expect(demoLogin("Cashier", fetchImpl)).resolves.toEqual(demoSession);
+    expect(fetchImpl).toHaveBeenCalledWith("/api/auth/demo-login", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ role: "Cashier" }),
     });
   });
 

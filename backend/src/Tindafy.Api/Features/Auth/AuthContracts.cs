@@ -4,6 +4,8 @@ public sealed record RegisterOrgRequest(string OrganizationName, string Email, s
 
 public sealed record LoginRequest(string Email, string Password);
 
+public sealed record DemoLoginRequest(string Role);
+
 public sealed record SelectBranchRequest(Guid BranchId);
 
 public sealed record AuthSessionResponse(

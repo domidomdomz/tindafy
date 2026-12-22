@@ -329,7 +329,7 @@ describe("Flow C offline→online sync (integration)", () => {
     const seen: boolean[] = [];
 
     const unsubscribe = subscribeOnlineStatus((online) => seen.push(online), {
-      target,
+      target: target as unknown as Window,
       navigator: navigatorLike,
     });
     expect(seen).toEqual([false]);

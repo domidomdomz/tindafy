@@ -46,6 +46,9 @@ public static class UserEndpoints
         if (await EndpointHelpers.ValidationError(validator, request, ct) is { } problem)
             return problem;
 
+        if (tenant.IsDemo)
+            return DomainError.Forbidden("demo.read_only", "Demo accounts cannot be modified.").ToHttpResult();
+
         var orgId = tenant.RequireOrganizationId();
         var branchIds = (request.BranchIds ?? []).Distinct().ToArray();
         if (!await BranchesExist(db, branchIds, ct))

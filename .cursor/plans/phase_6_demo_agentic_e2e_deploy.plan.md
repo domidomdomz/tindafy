@@ -4,19 +4,20 @@ overview: Seed resettable pharmacy-flavored demo org, ship is-agentic.com public
 todos:
   - id: phase6-demo-sandbox
     content: "Task 6.1: Demo org seeder, one-click role logins, demo outbox, rate-limited reset"
-    status: pending
+    status: completed
   - id: phase6-public-pages
     content: "Task 6.2: Prerendered public pages /, /features, /demo, /developers, /about, /privacy"
-    status: pending
+    status: completed
   - id: phase6-agentic-middleware
     content: "Task 6.3: middleware.ts markdown negotiation, real 404s, llms.txt, api-catalog, openapi.json"
-    status: pending
+    status: completed
   - id: phase6-playwright-ci
     content: "Task 6.4: Playwright E2E (390px + 1280px) + GitHub Actions CI + Dockerfile"
-    status: pending
+    status: completed
   - id: phase6-deploy-qa
     content: "Task 6.5: Free-tier deploy, docs/QA-CHECKLIST.md, is-agentic.com scan, cold-start banner"
     status: pending
+isProject: false
 ---
 
 # Phase 6: Demo, Agentic Showcase, E2E & Free-Tier Deploy

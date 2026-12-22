@@ -45,6 +45,9 @@ public sealed class TindafyWebAppFactory : WebApplicationFactory<Program>, IAsyn
         builder.UseSetting("Jwt:Audience", "tindafy-web");
         builder.UseSetting("Jwt:SigningKey", "CHANGE_ME_DEV_ONLY_MIN_32_CHARS_LONG_KEY_123456");
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:3000");
+        builder.UseSetting("Demo:SeedOnStartup", "false");
+        builder.UseSetting("Demo:ResetSecret", "test-demo-reset-secret");
+        builder.UseSetting("Email:Driver", "console");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<ITenantContext>();

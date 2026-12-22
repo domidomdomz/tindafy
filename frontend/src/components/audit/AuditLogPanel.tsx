@@ -98,7 +98,7 @@ export function AuditLogPanel() {
         {loading ? <p className="mt-3 text-sm text-muted">Loading…</p> : null}
         {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
         {!loading && !error && items.length === 0 ? (
-          <EmptyState message="No audit entries yet." />
+          <EmptyState>No audit entries yet.</EmptyState>
         ) : null}
         {!loading && items.length > 0 ? (
           <ul className="mt-3 divide-y divide-line border border-line">

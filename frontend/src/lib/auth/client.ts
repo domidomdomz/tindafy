@@ -83,6 +83,17 @@ export async function login(
   return readSession(response);
 }
 
+export async function demoLogin(
+  role: "Owner" | "Manager" | "Cashier" | "Inventory",
+  fetchImpl?: FetchLike,
+): Promise<AuthSession> {
+  const response = await apiRequest(fetchImpl, "/api/auth/demo-login", {
+    method: "POST",
+    body: { role },
+  });
+  return readSession(response);
+}
+
 export async function registerOrg(
   input: { organizationName: string; email: string; password: string },
   fetchImpl?: FetchLike,
