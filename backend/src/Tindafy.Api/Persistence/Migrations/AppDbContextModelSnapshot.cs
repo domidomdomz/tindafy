@@ -1017,6 +1017,88 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.ToTable("SalePayments");
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.SaleSyncBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcceptedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DuplicateCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RejectedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RequestedCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("OrganizationId", "ReceivedAt");
+
+                    b.HasIndex("OrganizationId", "BranchId", "ReceivedAt");
+
+                    b.ToTable("SaleSyncBatches");
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.SaleSyncBatchItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientSaleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("SaleSyncBatchId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SaleSyncBatchId");
+
+                    b.HasIndex("OrganizationId", "ClientSaleId");
+
+                    b.HasIndex("OrganizationId", "SaleSyncBatchId");
+
+                    b.ToTable("SaleSyncBatchItems");
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1626,6 +1708,42 @@ namespace Tindafy.Api.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.SaleSyncBatch", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.SaleSyncBatchItem", b =>
+                {
+                    b.HasOne("Tindafy.Api.Persistence.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tindafy.Api.Persistence.Entities.SaleSyncBatch", null)
+                        .WithMany("Items")
+                        .HasForeignKey("SaleSyncBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockItem", b =>
                 {
                     b.HasOne("Tindafy.Api.Persistence.Entities.Branch", null)
@@ -1818,6 +1936,11 @@ namespace Tindafy.Api.Persistence.Migrations
                     b.Navigation("Lines");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("Tindafy.Api.Persistence.Entities.SaleSyncBatch", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Tindafy.Api.Persistence.Entities.StockTransfer", b =>

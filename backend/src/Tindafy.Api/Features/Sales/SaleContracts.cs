@@ -14,6 +14,33 @@ public sealed record CompleteSaleRequest(
     IReadOnlyList<CompleteSaleLineRequest>? Lines = null,
     IReadOnlyList<CompleteSalePaymentRequest>? Payments = null);
 
+/// <summary>
+/// One offline-queued sale to sync. <see cref="SaleId"/> is the client idempotency key.
+/// </summary>
+public sealed record SyncSaleRequest(
+    Guid SaleId,
+    DateTimeOffset CompletedAt,
+    IReadOnlyList<CompleteSaleLineRequest>? Lines = null,
+    IReadOnlyList<CompleteSalePaymentRequest>? Payments = null);
+
+public sealed record SyncSalesRequest(
+    IReadOnlyList<SyncSaleRequest>? Sales = null);
+
+public sealed record SyncSaleResultResponse(
+    Guid SaleId,
+    string Outcome,
+    string? ErrorCode,
+    string? ErrorMessage,
+    SaleResponse? Sale);
+
+public sealed record SyncSalesResponse(
+    Guid BatchId,
+    int RequestedCount,
+    int AcceptedCount,
+    int DuplicateCount,
+    int RejectedCount,
+    IReadOnlyList<SyncSaleResultResponse> Results);
+
 public sealed record SaleLineResponse(
     Guid Id,
     int LineNumber,

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Errors;
@@ -18,6 +19,9 @@ public static class SaleEndpoints
     {
         var group = app.MapGroup("/api/sales");
         group.MapPost("", Complete).RequireAuthorization(AuthPolicies.PosAccess);
+        group.MapPost("/sync", Sync)
+            .RequireAuthorization(AuthPolicies.PosAccess)
+            .RequireRateLimiting("sale-sync");
         group.MapGet("/{saleId:guid}", GetById).RequireAuthorization(AuthPolicies.PosAccess);
         group.MapGet("/{saleId:guid}/receipt", GetReceipt).RequireAuthorization(AuthPolicies.PosAccess);
         group.MapPost("/{saleId:guid}/void", Void).RequireAuthorization(AuthPolicies.PosAccess);
@@ -42,166 +46,27 @@ public static class SaleEndpoints
         var orgId = tenant.RequireOrganizationId();
         var userId = tenant.RequireUserId();
         var branchId = tenant.BranchId!.Value;
-
-        var productIds = request.Lines!.Select(l => l.ProductId).Distinct().ToList();
-        var products = await db.Products
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, ct);
-
-        var variantIds = request.Lines!
-            .Where(l => l.ProductVariantId is not null)
-            .Select(l => l.ProductVariantId!.Value)
-            .Distinct()
-            .ToList();
-        var variants = variantIds.Count == 0
-            ? new Dictionary<Guid, ProductVariant>()
-            : await db.ProductVariants
-                .Where(v => variantIds.Contains(v.Id))
-                .ToDictionaryAsync(v => v.Id, ct);
-
-        var lineInputs = new List<SaleLineInput>(request.Lines!.Count);
-        var resolvedLines = new List<(CompleteSaleLineRequest Request, Product Product, ProductVariant? Variant, string Name, string Sku, decimal UnitPrice)>(
-            request.Lines.Count);
-
-        foreach (var line in request.Lines)
-        {
-            if (!products.TryGetValue(line.ProductId, out var product))
-            {
-                return DomainError.NotFound("product.not_found", "Product was not found.")
-                    .ToHttpResult();
-            }
-
-            if (!product.IsActive)
-            {
-                return DomainError.Unprocessable(
-                        "product.inactive",
-                        "Cannot sell an inactive product.")
-                    .ToHttpResult();
-            }
-
-            ProductVariant? variant = null;
-            string name = product.Name;
-            string sku = product.Sku;
-            decimal unitPrice = product.Price;
-
-            if (line.ProductVariantId is { } variantId)
-            {
-                if (!variants.TryGetValue(variantId, out variant)
-                    || variant.ProductId != product.Id)
-                {
-                    return DomainError.NotFound("variant.not_found", "Product variant was not found.")
-                        .ToHttpResult();
-                }
-
-                if (!variant.IsActive)
-                {
-                    return DomainError.Unprocessable(
-                            "variant.inactive",
-                            "Cannot sell an inactive product variant.")
-                        .ToHttpResult();
-                }
-
-                name = $"{product.Name} — {variant.Name}";
-                sku = variant.Sku;
-                unitPrice = variant.Price;
-            }
-
-            lineInputs.Add(new SaleLineInput(line.Quantity, unitPrice, product.IsTaxable));
-            resolvedLines.Add((line, product, variant, name, sku, unitPrice));
-        }
-
-        var org = await db.Organizations.SingleAsync(o => o.Id == orgId, ct);
-        var totalsResult = SaleCalculator.CalculateSale(lineInputs, org.TaxPercent);
-        if (!totalsResult.IsSuccess)
-            return totalsResult.Error!.ToHttpResult();
-
-        var totals = totalsResult.Value!;
-        var paymentInputs = request.Payments!
-            .Select(p => new PaymentInput(p.Method.Trim(), p.Amount))
-            .ToList();
-        var paymentResult = PaymentValidation.Validate(paymentInputs, totals.GrandTotal);
-        if (!paymentResult.IsSuccess)
-            return paymentResult.Error!.ToHttpResult();
-
         var completedAt = clock.UtcNow;
-        var sale = new Sale
-        {
-            OrganizationId = orgId,
-            BranchId = branchId,
-            CashierUserId = userId,
-            Status = SaleStatuses.Completed,
-            Subtotal = totals.Subtotal,
-            TaxTotal = totals.TaxTotal,
-            GrandTotal = totals.GrandTotal,
-            TaxLabel = org.TaxLabel,
-            TaxPercent = org.TaxPercent,
-            CompletedAt = completedAt,
-            CreatedAt = completedAt,
-            UpdatedAt = completedAt,
-        };
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        db.Sales.Add(sale);
-
-        for (var i = 0; i < resolvedLines.Count; i++)
+        var result = await SaleCompleter.CompleteAsync(
+            db,
+            clock,
+            paymentProvider,
+            orgId,
+            branchId,
+            userId,
+            Guid.NewGuid(),
+            completedAt,
+            request.Lines!,
+            request.Payments!,
+            "sale.complete",
+            ct);
+        if (!result.IsSuccess)
         {
-            var (lineReq, product, _, name, sku, unitPrice) = resolvedLines[i];
-            var lineTotals = totals.Lines[i];
-
-            sale.Lines.Add(new SaleLine
-            {
-                OrganizationId = orgId,
-                LineNumber = i + 1,
-                ProductId = product.Id,
-                ProductVariantId = lineReq.ProductVariantId,
-                ProductName = name,
-                Sku = sku,
-                Quantity = lineReq.Quantity,
-                UnitPrice = unitPrice,
-                IsTaxable = product.IsTaxable,
-                LineSubtotal = lineTotals.LineSubtotal,
-                TaxAmount = lineTotals.TaxAmount,
-                LineTotal = lineTotals.LineTotal,
-            });
-
-            if (!product.TrackStock)
-                continue;
-
-            var stockError = await ApplySaleStockAsync(
-                db,
-                clock,
-                orgId,
-                branchId,
-                userId,
-                sale.Id,
-                product,
-                lineReq,
-                ct);
-            if (stockError is not null)
-                return stockError.ToHttpResult();
+            await tx.RollbackAsync(ct);
+            return result.Error!.ToHttpResult();
         }
-
-        foreach (var payment in paymentInputs)
-        {
-            sale.Payments.Add(new SalePayment
-            {
-                OrganizationId = orgId,
-                Method = payment.Method,
-                Amount = MoneyRounding.ToDisplay(payment.Amount),
-            });
-            await paymentProvider.RecordManualAsync(sale.Id, payment.Method, payment.Amount, ct);
-        }
-
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OrganizationId = orgId,
-            ActorUserId = userId,
-            Action = "sale.complete",
-            EntityType = nameof(Sale),
-            EntityId = sale.Id,
-            Details = $"Branch {branchId}; lines={sale.Lines.Count}; total={sale.GrandTotal}",
-            CreatedAt = completedAt,
-        });
 
         try
         {
@@ -210,13 +75,226 @@ public static class SaleEndpoints
         }
         catch (DbUpdateConcurrencyException)
         {
+            await tx.RollbackAsync(ct);
             return DomainError.Conflict(
                     "stock.concurrency",
                     "Stock was modified by another request. Retry the sale.")
                 .ToHttpResult();
         }
 
+        var sale = result.Value!;
         return Results.Created($"/api/sales/{sale.Id}", ToResponse(sale));
+    }
+
+    private static async Task<IResult> Sync(
+        SyncSalesRequest request,
+        IValidator<SyncSalesRequest> validator,
+        ITenantContext tenant,
+        IClock clock,
+        IPaymentProvider paymentProvider,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        if (await EndpointHelpers.ValidationError(validator, request, ct) is { } problem)
+            return problem;
+
+        if (RequireActiveBranch(tenant) is { } branchError)
+            return branchError;
+
+        var orgId = tenant.RequireOrganizationId();
+        var userId = tenant.RequireUserId();
+        var branchId = tenant.BranchId!.Value;
+        var receivedAt = clock.UtcNow;
+
+        var branch = await db.Branches.AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == branchId, ct);
+        if (branch is null)
+        {
+            return DomainError.NotFound("branch.not_found", "Branch was not found.")
+                .ToHttpResult();
+        }
+
+        if (!branch.IsActive)
+        {
+            return DomainError.Unprocessable(
+                    "branch.inactive",
+                    "Cannot sync sales for an inactive branch.")
+                .ToHttpResult();
+        }
+
+        var results = new List<SyncSaleResultResponse>(request.Sales!.Count);
+        var outcomes = new List<SaleSyncItemOutcome>(request.Sales.Count);
+
+        foreach (var item in request.Sales)
+        {
+            var existing = await db.Sales
+                .AsNoTracking()
+                .Include(s => s.Lines)
+                .Include(s => s.Payments)
+                .FirstOrDefaultAsync(s => s.Id == item.SaleId, ct);
+            if (existing is not null)
+            {
+                var duplicate = SaleSyncOutcomes.AlreadySynced(item.SaleId);
+                outcomes.Add(duplicate);
+                results.Add(new SyncSaleResultResponse(
+                    item.SaleId,
+                    duplicate.Status,
+                    null,
+                    null,
+                    ToResponse(existing)));
+                continue;
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var complete = await SaleCompleter.CompleteAsync(
+                    db,
+                    clock,
+                    paymentProvider,
+                    orgId,
+                    branchId,
+                    userId,
+                    item.SaleId,
+                    item.CompletedAt,
+                    item.Lines!,
+                    item.Payments!,
+                    "sale.sync",
+                    ct);
+                if (!complete.IsSuccess)
+                {
+                    await tx.RollbackAsync(ct);
+                    db.ChangeTracker.Clear();
+                    var reject = SaleSyncOutcomes.Reject(
+                        item.SaleId,
+                        complete.Error!.Code,
+                        complete.Error.Message);
+                    outcomes.Add(reject);
+                    results.Add(new SyncSaleResultResponse(
+                        item.SaleId,
+                        reject.Status,
+                        reject.ErrorCode,
+                        reject.ErrorMessage,
+                        null));
+                    continue;
+                }
+
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+
+                var accept = SaleSyncOutcomes.Accept(item.SaleId);
+                outcomes.Add(accept);
+                results.Add(new SyncSaleResultResponse(
+                    item.SaleId,
+                    accept.Status,
+                    null,
+                    null,
+                    ToResponse(complete.Value!)));
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await tx.RollbackAsync(ct);
+                db.ChangeTracker.Clear();
+                var reject = SaleSyncOutcomes.Reject(
+                    item.SaleId,
+                    "stock.concurrency",
+                    "Stock was modified by another request. Retry the sale.");
+                outcomes.Add(reject);
+                results.Add(new SyncSaleResultResponse(
+                    item.SaleId,
+                    reject.Status,
+                    reject.ErrorCode,
+                    reject.ErrorMessage,
+                    null));
+            }
+            catch (DbUpdateException)
+            {
+                await tx.RollbackAsync(ct);
+                db.ChangeTracker.Clear();
+
+                // Concurrent duplicate insert of the same SaleId.
+                var raced = await db.Sales
+                    .AsNoTracking()
+                    .Include(s => s.Lines)
+                    .Include(s => s.Payments)
+                    .FirstOrDefaultAsync(s => s.Id == item.SaleId, ct);
+                if (raced is not null)
+                {
+                    var duplicate = SaleSyncOutcomes.AlreadySynced(item.SaleId);
+                    outcomes.Add(duplicate);
+                    results.Add(new SyncSaleResultResponse(
+                        item.SaleId,
+                        duplicate.Status,
+                        null,
+                        null,
+                        ToResponse(raced)));
+                }
+                else
+                {
+                    var reject = SaleSyncOutcomes.Reject(
+                        item.SaleId,
+                        "sale.sync_failed",
+                        "Sale could not be synced.");
+                    outcomes.Add(reject);
+                    results.Add(new SyncSaleResultResponse(
+                        item.SaleId,
+                        reject.Status,
+                        reject.ErrorCode,
+                        reject.ErrorMessage,
+                        null));
+                }
+            }
+        }
+
+        var summary = SaleSyncOutcomes.Summarize(outcomes);
+        var batch = new SaleSyncBatch
+        {
+            OrganizationId = orgId,
+            BranchId = branchId,
+            ActorUserId = userId,
+            ReceivedAt = receivedAt,
+            RequestedCount = summary.RequestedCount,
+            AcceptedCount = summary.AcceptedCount,
+            DuplicateCount = summary.DuplicateCount,
+            RejectedCount = summary.RejectedCount,
+        };
+
+        foreach (var outcome in outcomes)
+        {
+            batch.Items.Add(new SaleSyncBatchItem
+            {
+                OrganizationId = orgId,
+                ClientSaleId = outcome.SaleId,
+                Outcome = outcome.Status,
+                ErrorCode = outcome.ErrorCode,
+                ErrorMessage = outcome.ErrorMessage,
+            });
+        }
+
+        if (summary.RejectedCount > 0)
+        {
+            db.AuditEntries.Add(new AuditEntry
+            {
+                OrganizationId = orgId,
+                ActorUserId = userId,
+                Action = "sale.sync_rejects",
+                EntityType = nameof(SaleSyncBatch),
+                EntityId = batch.Id,
+                Details = $"Rejected {summary.RejectedCount} of {summary.RequestedCount} offline sales.",
+                CreatedAt = receivedAt,
+            });
+        }
+
+        db.SaleSyncBatches.Add(batch);
+        await db.SaveChangesAsync(ct);
+
+        return Results.Ok(new SyncSalesResponse(
+            batch.Id,
+            summary.RequestedCount,
+            summary.AcceptedCount,
+            summary.DuplicateCount,
+            summary.RejectedCount,
+            results));
     }
 
     private static async Task<IResult> GetById(
@@ -389,108 +467,6 @@ public static class SaleEndpoints
         }
 
         return Results.Ok(ToResponse(sale));
-    }
-
-    private static async Task<DomainError?> ApplySaleStockAsync(
-        AppDbContext db,
-        IClock clock,
-        Guid organizationId,
-        Guid branchId,
-        Guid actorUserId,
-        Guid saleId,
-        Product product,
-        CompleteSaleLineRequest line,
-        CancellationToken ct)
-    {
-        if (product.TrackExpiry)
-        {
-            IReadOnlyList<LotAllocation> allocations;
-            if (line.LotId is { } explicitLotId)
-            {
-                var lot = await db.Lots.FirstOrDefaultAsync(
-                    l => l.Id == explicitLotId && l.BranchId == branchId, ct);
-                if (lot is null)
-                    return DomainError.NotFound("lot.not_found", "Lot was not found.");
-
-                if (lot.ProductId != line.ProductId || lot.ProductVariantId != line.ProductVariantId)
-                {
-                    return DomainError.Unprocessable(
-                        "sale.lot_mismatch",
-                        "Lot does not match the sale line product.");
-                }
-
-                if (lot.Quantity < line.Quantity)
-                {
-                    return DomainError.Unprocessable(
-                        "stock.insufficient",
-                        "Lot quantity is insufficient for the sale.");
-                }
-
-                allocations = [new LotAllocation(lot.Id, line.Quantity)];
-            }
-            else
-            {
-                var available = await db.Lots
-                    .Where(l => l.BranchId == branchId
-                                && l.ProductId == line.ProductId
-                                && l.ProductVariantId == line.ProductVariantId
-                                && l.Quantity > 0m)
-                    .Select(l => new LotQuantity(l.Id, l.ExpiryDate, l.Quantity))
-                    .ToListAsync(ct);
-
-                var allocate = FefoAllocator.Allocate(available, line.Quantity);
-                if (!allocate.IsSuccess)
-                    return allocate.Error!;
-
-                allocations = allocate.Value!;
-            }
-
-            foreach (var allocation in allocations)
-            {
-                var lot = await db.Lots.FirstAsync(l => l.Id == allocation.LotId, ct);
-                lot.Quantity -= allocation.Quantity;
-                lot.UpdatedAt = clock.UtcNow;
-
-                var (_, stockError) = await StockLedger.ApplyAsync(
-                    db,
-                    clock,
-                    organizationId,
-                    branchId,
-                    actorUserId,
-                    line.ProductId,
-                    line.ProductVariantId,
-                    -allocation.Quantity,
-                    StockMovementType.Sale,
-                    reason: null,
-                    goodsReceiptId: null,
-                    saleId: saleId,
-                    lotId: allocation.LotId,
-                    stockTransferId: null,
-                    ct);
-                if (stockError is not null)
-                    return stockError;
-            }
-
-            return null;
-        }
-
-        var (_, error) = await StockLedger.ApplyAsync(
-            db,
-            clock,
-            organizationId,
-            branchId,
-            actorUserId,
-            line.ProductId,
-            line.ProductVariantId,
-            -line.Quantity,
-            StockMovementType.Sale,
-            reason: null,
-            goodsReceiptId: null,
-            saleId: saleId,
-            lotId: null,
-            stockTransferId: null,
-            ct);
-        return error;
     }
 
     private static SaleResponse ToResponse(Sale sale) =>

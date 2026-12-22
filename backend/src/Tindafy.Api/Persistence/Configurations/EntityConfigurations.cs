@@ -386,3 +386,35 @@ public class SalePaymentConfiguration : IEntityTypeConfiguration<SalePayment>
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class SaleSyncBatchConfiguration : IEntityTypeConfiguration<SaleSyncBatch>
+{
+    public void Configure(EntityTypeBuilder<SaleSyncBatch> b)
+    {
+        b.HasKey(x => x.Id);
+        b.HasIndex(x => new { x.OrganizationId, x.ReceivedAt });
+        b.HasIndex(x => new { x.OrganizationId, x.BranchId, x.ReceivedAt });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Items)
+            .WithOne()
+            .HasForeignKey(x => x.SaleSyncBatchId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class SaleSyncBatchItemConfiguration : IEntityTypeConfiguration<SaleSyncBatchItem>
+{
+    public void Configure(EntityTypeBuilder<SaleSyncBatchItem> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Outcome).IsRequired().HasMaxLength(32);
+        b.Property(x => x.ErrorCode).HasMaxLength(64);
+        b.Property(x => x.ErrorMessage).HasMaxLength(500);
+        b.HasIndex(x => new { x.OrganizationId, x.SaleSyncBatchId });
+        b.HasIndex(x => new { x.OrganizationId, x.ClientSaleId });
+        b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

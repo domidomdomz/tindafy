@@ -29,6 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleLine> SaleLines => Set<SaleLine>();
     public DbSet<SalePayment> SalePayments => Set<SalePayment>();
+    public DbSet<SaleSyncBatch> SaleSyncBatches => Set<SaleSyncBatch>();
+    public DbSet<SaleSyncBatchItem> SaleSyncBatchItems => Set<SaleSyncBatchItem>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
 
