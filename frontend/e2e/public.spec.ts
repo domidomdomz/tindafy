@@ -4,7 +4,10 @@ const publicPages = [
   { path: "/", heading: "Tindafy" },
   { path: "/features", heading: /Features/i },
   { path: "/demo", heading: "Public demo" },
-  { path: "/developers", heading: /Tindafy API/i },
+  { path: "/developers", heading: /Tindafy API documentation/i },
+  { path: "/docs", heading: /Tindafy API documentation/i },
+  { path: "/cli", heading: /Tindafy CLI/i },
+  { path: "/contact", heading: /Contact Tindafy/i },
   { path: "/about", heading: /About/i },
   { path: "/privacy", heading: /Privacy/i },
 ] as const;
@@ -49,9 +52,37 @@ test.describe("public agentic surface", () => {
     expect(text.replace(/\s+/g, " ").trim().length).toBeGreaterThanOrEqual(500);
     const ld = page.locator('script[type="application/ld+json"]');
     await expect(ld).toHaveCount(1);
-    const parsed = JSON.parse(await ld.innerText()) as { name?: string; "@type"?: string };
-    expect(parsed["@type"]).toBe("SoftwareApplication");
-    expect(parsed.name).toBe("Tindafy");
+    const parsed = JSON.parse(await ld.innerText()) as {
+      "@graph"?: Array<{ "@type"?: string; name?: string }>;
+    };
+    const nodes = parsed["@graph"] ?? [];
+    const app = nodes.find((node) => node["@type"] === "SoftwareApplication");
+    const org = nodes.find((node) => node["@type"] === "Organization");
+    expect(app?.name).toBe("Tindafy");
+    expect(org?.name).toBe("Tindafy");
+  });
+
+  test("homepage includes og:image metadata", async ({ page }) => {
+    await page.goto("/");
+    const ogImage = page.locator('meta[property="og:image"]');
+    await expect(ogImage).toHaveAttribute("content", /opengraph-image/);
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "website");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
+  test("contact page has substantial content", async ({ page }) => {
+    const response = await page.goto("/contact");
+    expect(response?.ok()).toBeTruthy();
+    const text = await page.locator("main").innerText();
+    expect(text.replace(/\s+/g, " ").trim().length).toBeGreaterThanOrEqual(500);
+  });
+
+  test("llms.txt includes when-to-use guidance", async ({ request }) => {
+    const response = await request.get("/llms.txt");
+    expect(response.status()).toBe(200);
+    const body = await response.text();
+    expect(body).toMatch(/When to use this/i);
+    expect(body).toMatch(/Philippine retail POS/i);
   });
 
   test("JSON Accept on unknown public path returns problem+json", async ({ request }) => {

@@ -1,7 +1,17 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/public/seo";
 
-const paths = ["/", "/features", "/demo", "/developers", "/about", "/privacy"] as const;
+const paths = [
+  "/",
+  "/features",
+  "/demo",
+  "/developers",
+  "/docs",
+  "/cli",
+  "/contact",
+  "/about",
+  "/privacy",
+] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();

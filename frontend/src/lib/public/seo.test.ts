@@ -17,6 +17,14 @@ describe("publicPageMetadata", () => {
     expect(metadata.keywords).toEqual(
       expect.arrayContaining(["Tindafy", "Philippine retail POS", "Tindafy API"]),
     );
+    expect(metadata.openGraph).toEqual(
+      expect.objectContaining({
+        type: "website",
+        images: expect.arrayContaining([
+          expect.objectContaining({ url: "/opengraph-image", width: 1200, height: 630 }),
+        ]),
+      }),
+    );
   });
 
   it("applies the template-friendly title on nested pages", () => {

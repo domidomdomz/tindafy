@@ -5,6 +5,9 @@ export const PUBLIC_MARKDOWN_ROUTES = [
   "/features",
   "/demo",
   "/developers",
+  "/docs",
+  "/cli",
+  "/contact",
   "/about",
   "/privacy",
 ] as const;
@@ -36,6 +39,9 @@ Operational POS + inventory + retail CRM — not a licensed pharmacy system, and
 
 - [Features](/features)
 - [Public demo](/demo)
+- [Tindafy API](/developers)
+- [Tindafy CLI](/cli)
+- [Contact](/contact)
 - [About](/about)
 - [Privacy](/privacy)
 `,
@@ -88,7 +94,7 @@ Demo login API: \`POST /api/auth/demo-login\` with \`{ "role": "Owner" }\`.
 - [Register your shop](/register)
 `,
 
-  "/developers": `# Tindafy API
+  "/developers": `# Tindafy API documentation
 
 Official documentation for the **Tindafy API**: a modular monolith on **.NET 10** Minimal APIs + EF Core (PostgreSQL), with a **Next.js** App Router UI that proxies \`/api/*\` same-origin so JWT cookies stay first-party.
 
@@ -118,6 +124,71 @@ Public HTML routes also negotiate \`text/markdown\` when requested with \`Accept
 
 - [Open the demo](/demo)
 - [View OpenAPI](/openapi.json)
+- [Tindafy CLI](/cli)
+- [Contact](/contact)
+`,
+
+  "/docs": `# Tindafy API documentation
+
+Official **Tindafy API** docs (same content as [/developers](/developers)). Use this URL when searching for Tindafy API documentation.
+
+- [OpenAPI 3.1](/openapi.json)
+- [llms.txt](/llms.txt)
+- [API catalog](/.well-known/api-catalog)
+- [Tindafy CLI](/cli)
+- [GitHub](https://github.com/domidomdomz/tindafy)
+
+\`/api/*\` returns RFC 7807 \`application/problem+json\` with \`code\` and \`resolution\`. Optional header: \`API-Version: 1\`. RateLimit headers are returned on API responses.
+
+## Next
+
+- [Developer portal](/developers)
+- [OpenAPI JSON](/openapi.json)
+`,
+
+  "/cli": `# Tindafy CLI
+
+Official **Tindafy CLI** for agents and developers: health checks and OpenAPI discovery against the Tindafy API trial site without hand-writing every request.
+
+## Install
+
+\`\`\`
+npm --prefix packages/tindafy-cli install
+npm --prefix packages/tindafy-cli link
+tindafy --help
+\`\`\`
+
+Or: \`node packages/tindafy-cli/bin/tindafy.js health --base https://tindafy.vercel.app\`
+
+## Commands
+
+- \`tindafy health\` — \`GET /api/health\` and \`/api/health/ready\`
+- \`tindafy openapi\` — download \`/openapi.json\`
+- \`tindafy version\` — CLI package version
+
+Source: [packages/tindafy-cli on GitHub](https://github.com/domidomdomz/tindafy/tree/master/packages/tindafy-cli).
+
+## Next
+
+- [Tindafy API docs](/developers)
+- [OpenAPI](/openapi.json)
+`,
+
+  "/contact": `# Contact Tindafy
+
+Use this page when you need a human path for the public trial of Tindafy — the Philippine retail POS, multi-branch inventory, and retail CRM workspace. Prefer the in-product demo and developer portal for most agent and integrator questions.
+
+## Email
+
+For portfolio, hiring, or client-lead conversations about Tindafy, write to hello@tindafy.app. Include whether you are evaluating the public demo, integrating against the Tindafy API, or asking about always-warm hosting for a live shop. We do not provide clinical, pharmacy licensing, or BIR fiscal-certification advice.
+
+## Self-serve first
+
+Most questions are answered without email. Open the [public demo](/demo) for one-click role logins, read [Tindafy API](/developers) docs, fetch [/openapi.json](/openapi.json), or skim [/llms.txt](/llms.txt) for agent orientation. Demo email stays in the Demo Outbox rather than Resend. Source and issues live on [GitHub](https://github.com/domidomdomz/tindafy).
+
+## What we will not handle here
+
+Do not send real patient clinical data, controlled-substance workflows, or production secrets to the demo sandbox. Tindafy is operational retail software — not a licensed pharmacy system and not BIR-certified OR/SI invoicing. For privacy practices see [Privacy](/privacy); for product positioning see [About](/about).
 `,
 
   "/about": `# About Tindafy

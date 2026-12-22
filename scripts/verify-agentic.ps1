@@ -54,11 +54,43 @@ function Assert-Status([string]$Path, [int]$Expected, [hashtable]$Headers = @{})
 
 Write-Host "Verifying agentic surface at $BaseUrl"
 
-foreach ($path in @("/", "/features", "/demo", "/developers", "/about", "/privacy")) {
+foreach ($path in @("/", "/features", "/demo", "/developers", "/docs", "/cli", "/contact", "/about", "/privacy")) {
   $r = Assert-Status $path 200
   if ($null -ne $r -and $r.Body -notmatch "<h1[\s>]") {
     $failures.Add("$path — missing <h1>") | Out-Null
   }
+}
+
+$homePage = Assert-Status "/" 200
+if ($null -ne $homePage) {
+  if ($homePage.Body -notmatch 'property="og:image"') {
+    $failures.Add("/ — missing og:image") | Out-Null
+  }
+  if ($homePage.Body -notmatch 'application/ld\+json') {
+    $failures.Add("/ — missing JSON-LD") | Out-Null
+  }
+  if ($homePage.Body -notmatch '"Organization"') {
+    $failures.Add("/ — missing Organization JSON-LD") | Out-Null
+  }
+}
+
+$llms = Assert-Status "/llms.txt" 200
+if ($null -ne $llms -and $llms.Body -notmatch "When to use this") {
+  $failures.Add("/llms.txt — missing when-to-use section") | Out-Null
+}
+
+try {
+  $health = Get-HttpResult "/api/health"
+  if ($health.Status -ne 200) {
+    Write-Host "WARN /api/health — HTTP $($health.Status) (API origin may be cold or unset)"
+  }
+} catch {
+  Write-Host "WARN /api/health — $($_.Exception.Message)"
+}
+
+$openapi = Assert-Status "/openapi.json" 200
+if ($null -ne $openapi -and $openapi.Body -notmatch '"operationId"') {
+  $failures.Add("/openapi.json — missing operationId enrichment; re-run scripts/export-openapi.ps1") | Out-Null
 }
 
 $md = Assert-Status "/features" 200 @{ Accept = "text/markdown" }

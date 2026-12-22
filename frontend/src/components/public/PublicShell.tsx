@@ -3,7 +3,8 @@ import Link from "next/link";
 const nav = [
   { href: "/features", label: "Features" },
   { href: "/demo", label: "Demo" },
-  { href: "/developers", label: "Developers" },
+  { href: "/developers", label: "API" },
+  { href: "/contact", label: "Contact" },
   { href: "/about", label: "About" },
 ] as const;
 

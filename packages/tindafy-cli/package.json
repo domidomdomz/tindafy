@@ -1,0 +1,33 @@
+{
+  "name": "tindafy",
+  "version": "0.1.0",
+  "description": "Official Tindafy CLI for health checks and OpenAPI discovery against the Tindafy API",
+  "bin": {
+    "tindafy": "./bin/tindafy.js"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md"
+  ],
+  "keywords": [
+    "tindafy",
+    "cli",
+    "pos",
+    "openapi",
+    "philippine-retail"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/domidomdomz/tindafy.git",
+    "directory": "packages/tindafy-cli"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

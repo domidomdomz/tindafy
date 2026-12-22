@@ -22,6 +22,68 @@ public class OpenApiTests(TindafyWebAppFactory factory) : IClassFixture<TindafyW
             paths.EnumerateObject().Any(p => p.Name.StartsWith("/api/health", StringComparison.Ordinal)),
             "Expected health paths in OpenAPI document.");
 
+        var info = document.RootElement.GetProperty("info");
+        Assert.Equal("Tindafy API", info.GetProperty("title").GetString());
+        Assert.Contains("Versioning", info.GetProperty("description").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Deprecation", info.GetProperty("description").GetString(), StringComparison.OrdinalIgnoreCase);
+
+        var ops = 0;
+        var withId = 0;
+        var withDesc = 0;
+        var withTypedResponse = 0;
+        var withProblem = 0;
+        foreach (var path in paths.EnumerateObject())
+        {
+            foreach (var method in path.Value.EnumerateObject())
+            {
+                if (method.Name is not ("get" or "post" or "put" or "patch" or "delete" or "head" or "options"))
+                {
+                    continue;
+                }
+
+                ops++;
+                var op = method.Value;
+                if (op.TryGetProperty("operationId", out var id) && id.GetString() is { Length: > 0 })
+                {
+                    withId++;
+                }
+
+                if ((op.TryGetProperty("summary", out var summary) && summary.GetString() is { Length: > 0 })
+                    || (op.TryGetProperty("description", out var description) && description.GetString() is { Length: > 0 }))
+                {
+                    withDesc++;
+                }
+
+                if (op.TryGetProperty("responses", out var responses))
+                {
+                    if (responses.TryGetProperty("404", out var notFound)
+                        && notFound.TryGetProperty("content", out var notFoundContent)
+                        && notFoundContent.TryGetProperty("application/problem+json", out _))
+                    {
+                        withProblem++;
+                    }
+
+                    foreach (var status in responses.EnumerateObject())
+                    {
+                        if (status.Name is "200" or "201"
+                            && status.Value.TryGetProperty("content", out var content)
+                            && content.TryGetProperty("application/json", out var json)
+                            && json.TryGetProperty("schema", out _))
+                        {
+                            withTypedResponse++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.True(ops > 0);
+        Assert.Equal(ops, withId);
+        Assert.Equal(ops, withDesc);
+        Assert.Equal(ops, withProblem);
+        Assert.True(withTypedResponse > 0, "Expected at least one success response with a JSON schema.");
+
         var exportPath = Environment.GetEnvironmentVariable("TINDAFY_OPENAPI_EXPORT");
         if (!string.IsNullOrWhiteSpace(exportPath))
         {

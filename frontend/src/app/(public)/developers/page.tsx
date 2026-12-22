@@ -2,7 +2,7 @@ import { publicPageMetadata } from "@/lib/public/seo";
 import { CtaLink, PublicShell } from "@/components/public/PublicShell";
 
 export const metadata = publicPageMetadata({
-  title: "Tindafy API",
+  title: "Tindafy API documentation",
   description:
     "Tindafy API documentation: OpenAPI 3.1, llms.txt, RFC 9727 API catalog, ProblemDetails JSON errors, markdown content negotiation, and a .NET + Next.js stack for agents and integrators.",
   path: "/developers",
@@ -35,7 +35,7 @@ export default function DevelopersPage() {
   return (
     <PublicShell current="/developers">
       <main>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tindafy API</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tindafy API documentation</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
           Official documentation for the <strong className="font-medium text-ink">Tindafy API</strong>
           : a modular monolith on <strong className="font-medium text-ink">.NET 10</strong> Minimal
@@ -83,13 +83,32 @@ export default function DevelopersPage() {
             JSON error responses
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            The Tindafy API returns RFC 7807 <code className="font-mono text-xs">application/problem+json</code>{" "}
-            bodies with <code className="font-mono text-xs">title</code>,{" "}
-            <code className="font-mono text-xs">status</code>, <code className="font-mono text-xs">detail</code>,
-            a stable <code className="font-mono text-xs">code</code>, and a{" "}
+            The Tindafy API returns RFC 7807 / 9457{" "}
+            <code className="font-mono text-xs">application/problem+json</code> bodies with{" "}
+            <code className="font-mono text-xs">title</code>, <code className="font-mono text-xs">status</code>,{" "}
+            <code className="font-mono text-xs">detail</code>, a stable{" "}
+            <code className="font-mono text-xs">code</code>, and a{" "}
             <code className="font-mono text-xs">resolution</code> hint. Unknown{" "}
             <code className="font-mono text-xs">/api/*</code> routes return the same shape instead of an empty
             HTML page.
+          </p>
+        </section>
+
+        <section className="mt-12 border-t border-line pt-8" aria-labelledby="versioning-heading">
+          <h2 id="versioning-heading" className="text-lg font-semibold tracking-tight">
+            Versioning &amp; rate limits
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            Current surface is <strong className="font-medium text-ink">API v1</strong> under{" "}
+            <code className="font-mono text-xs">/api/...</code>. Clients may send optional{" "}
+            <code className="font-mono text-xs">API-Version: 1</code>. Breaking changes ship under{" "}
+            <code className="font-mono text-xs">/api/v2/...</code> (or a new major OpenAPI{" "}
+            <code className="font-mono text-xs">info.version</code>). Deprecated operations advertise RFC 8594{" "}
+            <code className="font-mono text-xs">Deprecation</code> /{" "}
+            <code className="font-mono text-xs">Sunset</code> headers and stay available at least 90 days.
+            Responses include <code className="font-mono text-xs">RateLimit</code> and{" "}
+            <code className="font-mono text-xs">RateLimit-Policy</code>; HTTP 429 includes{" "}
+            <code className="font-mono text-xs">Retry-After</code>.
           </p>
         </section>
 
@@ -120,6 +139,9 @@ export default function DevelopersPage() {
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <CtaLink href="/demo">Open the demo</CtaLink>
+          <CtaLink href="/cli" variant="secondary">
+            Tindafy CLI
+          </CtaLink>
           <CtaLink href="/openapi.json" variant="secondary">
             View OpenAPI
           </CtaLink>

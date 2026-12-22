@@ -68,6 +68,7 @@ export function isPassthroughPath(pathname: string): boolean {
     "/favicon.ico",
     "/manifest.webmanifest",
     "/sw.js",
+    "/opengraph-image",
   ]);
   if (staticFiles.has(path)) return true;
 

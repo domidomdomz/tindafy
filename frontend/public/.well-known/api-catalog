@@ -14,6 +14,14 @@
           "type": "text/html"
         },
         {
+          "href": "/docs",
+          "type": "text/html"
+        },
+        {
+          "href": "/cli",
+          "type": "text/html"
+        },
+        {
           "href": "/llms.txt",
           "type": "text/plain"
         }

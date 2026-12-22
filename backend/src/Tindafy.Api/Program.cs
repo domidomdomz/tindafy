@@ -6,10 +6,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Text.Json;
 using Tindafy.Api.Common.Audit;
 using Tindafy.Api.Common.Auth;
 using Tindafy.Api.Common.Email;
 using Tindafy.Api.Common.Errors;
+using Tindafy.Api.Common.Http;
+using Tindafy.Api.Common.OpenApi;
 using Tindafy.Api.Common.Fiscal;
 using Tindafy.Api.Common.Payments;
 using Tindafy.Api.Common.Tenancy;
@@ -125,19 +128,7 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterOrgValidator>();
-builder.Services.AddOpenApi(options =>
-{
-    options.AddDocumentTransformer((document, _, _) =>
-    {
-        document.Info.Title = "Tindafy API";
-        document.Info.Version = "1.0.0";
-        document.Info.Description =
-            "Operational POS + inventory + retail CRM for Philippine shops (PHP). " +
-            "Not a licensed pharmacy system; not BIR-certified OR/SI invoicing. " +
-            "Auth uses HttpOnly JWT cookies (tindafy_access / tindafy_refresh).";
-        return Task.CompletedTask;
-    });
-});
+builder.Services.AddOpenApi(options => OpenApiAgenticEnrichment.Configure(options));
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
@@ -152,6 +143,23 @@ builder.Services.AddCors(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, token) =>
+    {
+        var response = context.HttpContext.Response;
+        response.StatusCode = StatusCodes.Status429TooManyRequests;
+        response.Headers.RetryAfter = RateLimitHeadersMiddleware.DefaultWindowSeconds.ToString();
+        response.ContentType = "application/problem+json";
+        var problem = new
+        {
+            type = "https://httpstatuses.com/429",
+            title = "Too Many Requests",
+            status = 429,
+            detail = "Rate limit exceeded for this client.",
+            code = "http.rate_limited",
+            resolution = "Slow down and retry after the Retry-After / RateLimit window.",
+        };
+        await response.WriteAsync(JsonSerializer.Serialize(problem), token);
+    };
     options.AddPolicy("auth", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -187,6 +195,7 @@ var app = builder.Build();
 
 app.UseCors();
 app.UseMiddleware<CsrfOriginMiddleware>();
+app.UseMiddleware<RateLimitHeadersMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

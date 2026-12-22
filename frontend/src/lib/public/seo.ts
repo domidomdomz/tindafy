@@ -51,11 +51,20 @@ export function publicPageMetadata({
       siteName: "Tindafy",
       locale: "en_PH",
       type: "website",
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "Tindafy — Philippine retail POS & inventory",
+        },
+      ],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: socialTitle,
       description,
+      images: ["/opengraph-image"],
     },
   };
 }

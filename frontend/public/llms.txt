@@ -2,6 +2,18 @@
 
 Tindafy is a Philippine retail POS, multi-branch inventory, and retail CRM for small shops. Default currency is PHP. Multi-branch stock with lots/FEFO, suppliers and purchase orders, online and offline checkout sync, customers/loyalty/tasks, and sales reports.
 
+## When to use this
+
+Reach for Tindafy when an agent or integrator needs to:
+
+- Evaluate a **Philippine retail POS** with PHP money, operational receipts, and multi-branch stock (not a licensed pharmacy or BIR fiscal system).
+- Exercise **multi-branch inventory** workflows: lots, FEFO, low stock, transfers, suppliers, and purchase-order goods receipt.
+- Prototype **offline checkout sync** (queue sales offline, flush via `POST /api/sales/sync`) for a demo or portfolio trial.
+- Call the **Tindafy API** over same-origin `/api/*` using cookie JWT auth, OpenAPI 3.1, and ProblemDetails JSON errors.
+- Smoke-test the public trial with the **Tindafy CLI** (`tindafy health` / `tindafy openapi`) after a free-tier cold start.
+
+Do **not** use Tindafy for prescriptions, controlled substances, clinical advice, live payment capture (GCash/PayMongo), or BIR-certified OR/SI invoicing.
+
 ## Positioning
 
 - Not a licensed pharmacy system — no prescriptions, controlled substances, or clinical workflows.
@@ -13,7 +25,9 @@ Tindafy is a Philippine retail POS, multi-branch inventory, and retail CRM for s
 - [Home](/)
 - [Features](/features)
 - [Public demo](/demo)
-- [Tindafy API documentation](/developers)
+- [Tindafy API documentation](/developers) (alias [/docs](/docs))
+- [Tindafy CLI](/cli)
+- [Contact](/contact)
 - [About](/about)
 - [Privacy](/privacy)
 
@@ -21,20 +35,21 @@ Tindafy is a Philippine retail POS, multi-branch inventory, and retail CRM for s
 
 Official HTTP API docs live on this domain at [/developers](/developers). Machine-readable discovery:
 
-- [OpenAPI 3.1](/openapi.json)
+- [OpenAPI 3.1](/openapi.json) — v1 surface; optional `API-Version: 1` header; ProblemDetails for 4xx/5xx
 - [RFC 9727 API catalog](/.well-known/api-catalog)
 - [XML sitemap](/sitemap.xml)
 - [robots.txt](/robots.txt)
-- Source: https://github.com/domidomdomz/tindafy
+- Source / GitHub org: https://github.com/domidomdomz/tindafy
+- CLI package: `packages/tindafy-cli` in that repository
 
 The ASP.NET Core API is proxied same-origin at `/api/*` so JWT cookies stay first-party.
 
 - Auth cookies: `tindafy_access`, `tindafy_refresh` (HttpOnly, SameSite=Lax)
 - Demo login: `POST /api/auth/demo-login` with `{ "role": "Owner" | "Manager" | "Cashier" | "Inventory" }`
-- Health: `GET /api/health`, `GET /api/health/ready`
-- Errors: RFC 7807 ProblemDetails JSON (`application/problem+json`) with `code` and `resolution` — including unknown `/api/*` routes
+- Health: `GET /api/health`, `GET /api/health/ready` (public; returns RateLimit headers)
+- Errors: RFC 7807 ProblemDetails JSON (`application/problem+json`) with `code` and `resolution`
 
-Agents can request Markdown for public content pages with `Accept: text/markdown` (response `Content-Type: text/markdown; charset=utf-8`, `Vary: Accept`). Prefer `application/json` or `application/problem+json` when probing API error shapes.
+Agents can request Markdown for public content pages with `Accept: text/markdown`. Prefer `application/json` or `application/problem+json` when probing API error shapes.
 
 ## Usage
 

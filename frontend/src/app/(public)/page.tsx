@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
-import { homeSoftwareApplicationJsonLd } from "@/lib/public/json-ld";
+import { homeJsonLdGraph } from "@/lib/public/json-ld";
 import { publicPageMetadata } from "@/lib/public/seo";
 import { JsonLd } from "@/components/public/JsonLd";
 import { CtaLink, PublicShell } from "@/components/public/PublicShell";
@@ -15,15 +15,16 @@ export const metadata = publicPageMetadata({
 export default function HomePage() {
   return (
     <PublicShell current="/">
-      <JsonLd data={homeSoftwareApplicationJsonLd()} />
+      <JsonLd data={homeJsonLdGraph()} />
       <main>
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
           Philippine retail POS
         </p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">Tindafy</h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-          Tindafy is a mobile-first counter workspace for small Philippine shops: point of sale,
-          multi-branch inventory, and retail CRM in one place, priced and totaled in PHP.
+          Tindafy Philippine retail POS brings a mobile-first counter workspace to small shops:
+          point of sale, multi-branch inventory, and retail CRM in one place, priced and totaled in
+          PHP.
         </p>
         <p className="mt-4 font-mono text-sm text-money">Sample ticket · {formatMoney(185)}</p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -35,15 +36,15 @@ export default function HomePage() {
 
         <section className="mt-12" aria-labelledby="home-what-heading">
           <h2 id="home-what-heading" className="text-lg font-semibold tracking-tight">
-            What you can run
+            Multi-branch inventory and checkout
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            Cashiers take payments recorded as cash, GCash, card, bank transfer, or other, then print
-            or share an operational receipt. Stock stays honest per branch with optional lots,
-            expiry, and FEFO guidance. When the network drops, offline checkout queues sales from a
-            cached catalog and syncs when you reconnect. Owners track suppliers, purchase orders,
-            goods receipts, customers, loyalty, follow-up tasks, and sales reports without leaving
-            the workspace.
+            Tindafy multi branch inventory keeps stock honest per branch with optional lots, expiry,
+            and FEFO guidance. Cashiers take payments recorded as cash, GCash, card, bank transfer,
+            or other, then print or share an operational receipt. When the network drops, offline
+            checkout queues sales from a cached catalog and syncs when you reconnect. Owners track
+            suppliers, purchase orders, goods receipts, customers, loyalty, follow-up tasks, and
+            sales reports without leaving the workspace.
           </p>
         </section>
 
@@ -65,9 +66,13 @@ export default function HomePage() {
             </Link>
             , or open the{" "}
             <Link href="/developers" className="font-medium text-ink underline">
-              Tindafy API
+              Tindafy API documentation
             </Link>{" "}
-            developer portal for OpenAPI, llms.txt, and agent discovery.
+            portal for OpenAPI, llms.txt, and agent discovery. Contact:{" "}
+            <Link href="/contact" className="font-medium text-ink underline">
+              /contact
+            </Link>
+            .
           </p>
         </section>
 
@@ -84,10 +89,14 @@ export default function HomePage() {
             <a href="/llms.txt" className="font-medium text-ink underline">
               /llms.txt
             </a>
-            , and the RFC 9727 catalog at{" "}
+            , the RFC 9727 catalog at{" "}
             <a href="/.well-known/api-catalog" className="font-medium text-ink underline">
               /.well-known/api-catalog
             </a>
+            , and the{" "}
+            <Link href="/cli" className="font-medium text-ink underline">
+              Tindafy CLI
+            </Link>
             . Source lives on{" "}
             <a
               href="https://github.com/domidomdomz/tindafy"
@@ -97,7 +106,8 @@ export default function HomePage() {
               GitHub
             </a>
             . Errors from <code className="font-mono text-xs">/api/*</code> return RFC 7807
-            ProblemDetails JSON with stable codes and resolution hints.
+            ProblemDetails JSON with stable codes and resolution hints. Public probes:{" "}
+            <code className="font-mono text-xs">GET /api/health</code>.
           </p>
         </section>
       </main>
